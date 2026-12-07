@@ -48,7 +48,7 @@
 "select.pos1.description": "設定第一個位置"
 "select.pos2.description": "設定第二個位置"
 "select.second": "已設定第二個位置：(${0}, ${1}, ${2})"
-"select.wand-given": "已取得 WorldEdit 選取工具。右鍵：位置 #1，左鍵：位置 #2"
+"select.wand-given": "已取得 WorldEdit 選取工具。左鍵：位置 #1，右鍵：位置 #2"
 "select.wand.description": "取得選取工具"
 "selection.clipboard-size": "剪貼簿：${0} × ${1} × ${2}；外接範圍體積 ${3}，儲存 ${4} 個方塊"
 "selection.contract.description": "將選區朝指定方向收縮"

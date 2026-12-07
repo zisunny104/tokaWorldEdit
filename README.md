@@ -26,7 +26,7 @@ Nukkit 伺服器的方塊編輯插件：選取一塊範圍，然後填滿、替�
 ## 快速上手
 
 1. 輸入 `//wand` 取得選取工具。
-2. 右鍵點一個角落的方塊，再左鍵點對角的方塊。
+2. 左鍵點一個角落的方塊，再右鍵點對角的方塊。
 3. 輸入 `//set stone`，範圍內就會換成石頭。
 4. 不滿意就輸入 `//undo`。
 
@@ -147,7 +147,7 @@ The plugin is compiled against the Lumi API. Forks differ, so test on a copy of 
 ## Quick start
 
 1. Run `//wand` to get the selection tool.
-2. Right click one corner block, then left click the opposite one.
+2. Left click one corner block, then right click the opposite one.
 3. Run `//set stone` to fill the box with stone.
 4. Run `//undo` if you changed your mind.
 

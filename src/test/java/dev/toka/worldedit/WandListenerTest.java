@@ -67,24 +67,24 @@ class WandListenerTest {
         PlayerInteractEvent click = click(PlayerInteractEvent.Action.LEFT_CLICK_BLOCK);
         listener.onInteract(click);
         assertTrue(click.isCancelled());
-        assertEquals(2, selection.getSecond().getFloorX());
-        var selected = selection.getSecond();
+        assertEquals(2, selection.getFirst().getFloorX());
+        var selected = selection.getFirst();
         BlockBreakEvent later = mock(BlockBreakEvent.class);
         when(later.getPlayer()).thenReturn(player);
         when(later.getItem()).thenReturn(wand);
         listener.onBlockBreak(later);
         verify(later).setCancelled(true);
 
-        assertSame(selected, selection.getSecond());
+        assertSame(selected, selection.getFirst());
         verify(player, times(1)).sendMessage(anyString());
     }
 
-    @Test void rightClickKeepsTheExistingFirstPositionMapping() {
+    @Test void rightClickSetsTheSecondCorner() {
         PlayerInteractEvent event = click(PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK);
         listener.onInteract(event);
         assertTrue(event.isCancelled());
-        assertEquals(2, selection.getFirst().getFloorX());
-        assertNull(selection.getSecond());
+        assertEquals(2, selection.getSecond().getFloorX());
+        assertNull(selection.getFirst());
         verify(player, never()).getInventory();
     }
 
@@ -94,7 +94,7 @@ class WandListenerTest {
         listener.onInteract(click(PlayerInteractEvent.Action.LEFT_CLICK_BLOCK));
         verify(level).sendBlocks(eq(player), any(Block[].class), eq(UpdateBlockPacket.FLAG_ALL_PRIORITY));
         verify(entity).spawnTo(player);
-        assertEquals(2, selection.getSecond().getFloorX());
+        assertEquals(2, selection.getFirst().getFloorX());
     }
 
     @Test void unavailableSelectionDataStillCancelsTheInteractionAndBreak() {
@@ -102,7 +102,7 @@ class WandListenerTest {
         PlayerInteractEvent event = click(PlayerInteractEvent.Action.LEFT_CLICK_BLOCK);
         listener.onInteract(event);
         assertTrue(event.isCancelled());
-        assertNull(selection.getSecond());
+        assertNull(selection.getFirst());
         BlockBreakEvent broken = mock(BlockBreakEvent.class);
         when(broken.getPlayer()).thenReturn(player);
         when(broken.getItem()).thenReturn(wand);
@@ -115,7 +115,7 @@ class WandListenerTest {
         PlayerInteractEvent event = click(PlayerInteractEvent.Action.LEFT_CLICK_BLOCK);
         listener.onInteract(event);
         assertTrue(event.isCancelled());
-        assertNull(selection.getSecond());
+        assertNull(selection.getFirst());
     }
 
     @Test void airClicksDoNotWriteOrCancelASelection() {
@@ -135,7 +135,7 @@ class WandListenerTest {
         PlayerInteractEvent denied = click(PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK);
         listener.onInteract(denied);
         assertFalse(denied.isCancelled());
-        assertNull(selection.getFirst());assertNull(selection.getSecond());
+        assertNull(selection.getSecond());assertNull(selection.getFirst());
     }
 
     private void input(cn.nukkit.network.protocol.types.PlayerActionType action, int x) {
@@ -165,10 +165,10 @@ class WandListenerTest {
         var jump=new cn.nukkit.network.protocol.PlayerActionPacket();jump.action=8;
         listener.onPacket(new cn.nukkit.event.server.DataPacketReceiveEvent(player,jump));
         listener.onInteract(click(PlayerInteractEvent.Action.LEFT_CLICK_BLOCK));
-        assertNotNull(selection.getSecond());assertEquals(2,selection.getSecond().getFloorX());
+        assertNotNull(selection.getFirst());assertEquals(2,selection.getFirst().getFloorX());
         when(block.getFloorX()).thenReturn(3);when(block.getLocation()).thenReturn(new Location(3,70,4,level));
         listener.onInteract(click(PlayerInteractEvent.Action.LEFT_CLICK_BLOCK));
-        assertEquals(2,selection.getSecond().getFloorX());verify(player,times(1)).sendMessage(anyString());
+        assertEquals(2,selection.getFirst().getFloorX());verify(player,times(1)).sendMessage(anyString());
     }
     @Test void supportsBothActionCollectionsWithoutDiscardingRepeatedStartTypes(){
         var a=new cn.nukkit.network.protocol.types.PlayerBlockActionData(cn.nukkit.network.protocol.types.PlayerActionType.START_DESTROY_BLOCK,new cn.nukkit.math.BlockVector3(1,70,4),1);
@@ -181,40 +181,40 @@ class WandListenerTest {
     @Test void authInputStartCanOnlySelectOnceAndContinueCannotSelectBehindIt() {
         input(cn.nukkit.network.protocol.types.PlayerActionType.START_DESTROY_BLOCK, 2);
         listener.onInteract(click(PlayerInteractEvent.Action.LEFT_CLICK_BLOCK));
-        var original = selection.getSecond();
+        var original = selection.getFirst();
         listener.onInteract(click(PlayerInteractEvent.Action.LEFT_CLICK_BLOCK));
-        assertSame(original, selection.getSecond());
+        assertSame(original, selection.getFirst());
         when(block.getFloorX()).thenReturn(3);
         when(block.getLocation()).thenReturn(new Location(3, 70, 4, level));
         input(cn.nukkit.network.protocol.types.PlayerActionType.CONTINUE_DESTROY_BLOCK, 3);
         PlayerInteractEvent continued = click(PlayerInteractEvent.Action.LEFT_CLICK_BLOCK);
         listener.onInteract(continued);
         assertTrue(continued.isCancelled());
-        assertSame(original, selection.getSecond());
+        assertSame(original, selection.getFirst());
         verify(player, times(1)).sendMessage(anyString());
         // A separate explicit start is allowed immediately, without a time-based cooldown.
         input(cn.nukkit.network.protocol.types.PlayerActionType.START_DESTROY_BLOCK, 3);
         listener.onInteract(click(PlayerInteractEvent.Action.LEFT_CLICK_BLOCK));
-        assertEquals(3, selection.getSecond().getFloorX());
+        assertEquals(3, selection.getFirst().getFloorX());
         verify(player, times(2)).sendMessage(anyString());
     }
 
     @Test void repeatedSamePointDoesNotSpamMessagesOnEitherButton() {
         listener.onInteract(click(PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK));
-        var first = selection.getFirst();
+        var first = selection.getSecond();
         listener.onInteract(click(PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK));
-        assertSame(first, selection.getFirst());
+        assertSame(first, selection.getSecond());
         listener.onInteract(click(PlayerInteractEvent.Action.LEFT_CLICK_BLOCK));
-        var second = selection.getSecond();
+        var second = selection.getFirst();
         listener.onInteract(click(PlayerInteractEvent.Action.LEFT_CLICK_BLOCK));
-        assertSame(second, selection.getSecond());
+        assertSame(second, selection.getFirst());
         verify(player, times(2)).sendMessage(anyString());
     }
 
     @Test void predictedDestructionCannotSelectEvenWhenTargetChanges() {
         input(cn.nukkit.network.protocol.types.PlayerActionType.PREDICT_DESTROY_BLOCK, 2);
         listener.onInteract(click(PlayerInteractEvent.Action.LEFT_CLICK_BLOCK));
-        assertNull(selection.getSecond());
+        assertNull(selection.getFirst());
         verify(player, never()).sendMessage(anyString());
         verify(level).sendBlocks(eq(player), any(Block[].class), eq(UpdateBlockPacket.FLAG_ALL_PRIORITY));
     }
@@ -222,18 +222,18 @@ class WandListenerTest {
         EditSession actual=new EditSession(player);actual.getTools().bind(wand,dev.toka.worldedit.engine.ToolBindings.Mode.INFO);
         listener=new WandListener(p->actual);
         var click=click(PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK);listener.onInteract(click);
-        assertTrue(click.isCancelled());assertNull(actual.getSelection().getFirst());assertNull(actual.getSelection().getSecond());
+        assertTrue(click.isCancelled());assertNull(actual.getSelection().getSecond());assertNull(actual.getSelection().getFirst());
         verify(player).sendMessage(anyString());verify(level,never()).setBlock(any(cn.nukkit.math.Vector3.class),any(Block.class));
         var left=click(PlayerInteractEvent.Action.LEFT_CLICK_BLOCK);listener.onInteract(left);assertTrue(left.isCancelled());
-        assertNull(actual.getSelection().getSecond());verify(player,times(1)).sendMessage(anyString());
+        assertNull(actual.getSelection().getFirst());verify(player,times(1)).sendMessage(anyString());
         var broken=mock(BlockBreakEvent.class);when(broken.getPlayer()).thenReturn(player);when(broken.getItem()).thenReturn(wand);
         listener.onBlockBreak(broken);verify(broken).setCancelled(true);
     }
     @Test void noneDisablesTheWandUntilItIsRestored() {
         EditSession actual=new EditSession(player);actual.getTools().bind(wand,dev.toka.worldedit.engine.ToolBindings.Mode.NONE);
         listener=new WandListener(p->actual);var disabled=click(PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK);
-        listener.onInteract(disabled);assertFalse(disabled.isCancelled());assertNull(actual.getSelection().getFirst());
+        listener.onInteract(disabled);assertFalse(disabled.isCancelled());assertNull(actual.getSelection().getSecond());
         actual.getTools().restoreWand(wand);var restored=click(PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK);
-        listener.onInteract(restored);assertTrue(restored.isCancelled());assertNotNull(actual.getSelection().getFirst());
+        listener.onInteract(restored);assertTrue(restored.isCancelled());assertNotNull(actual.getSelection().getSecond());
     }
 }

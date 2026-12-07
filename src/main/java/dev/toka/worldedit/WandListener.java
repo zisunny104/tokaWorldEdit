@@ -156,7 +156,7 @@ public class WandListener implements Listener {
             if (mode == ToolBindings.Mode.INFO) {
                 if (!left) BlockInfo.send(player, block);
             } else if (session != null && session.getSelection() != null && (!left || firstUseOfClick(player, block))) {
-                select(player, session, block, left);
+                select(player, session, block, !left);
             }
         } catch (RuntimeException e) {
             Main plugin = Main.get();
@@ -176,7 +176,7 @@ public class WandListener implements Listener {
         if (entity instanceof BlockEntitySpawnable spawnable) spawnable.spawnTo(player);
     }
 
-    /** Right click sets the first corner, left click the second. */
+    /** Left click sets the first corner, right click the second. */
     private static void select(Player player, EditSession session, Block block, boolean second) {
         var selection = session.getSelection();
         Position current = second ? selection.getSecond() : selection.getFirst();

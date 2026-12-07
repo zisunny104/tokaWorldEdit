@@ -17,7 +17,7 @@
 
 ## 選區
 
-選區是由兩個角落定義的長方體，會以只有你看得到的外框標示。選取斧是木斧：右鍵設定第一點，左鍵設定第二點。
+選區是由兩個角落定義的長方體，會以只有你看得到的外框標示。選取斧是木斧：左鍵設定第一點，右鍵設定第二點。
 
 調整選區的指令只改變選區，不會動到任何方塊。
 
@@ -93,7 +93,7 @@ The server core decides which blocks exist. Unsupported blocks are rejected, nev
 
 ## Selections
 
-A selection is a box between two corners, marked by an outline only you can see. The wand is a wooden axe: right click sets corner 1, left click corner 2.
+A selection is a box between two corners, marked by an outline only you can see. The wand is a wooden axe: left click sets corner 1, right click corner 2.
 
 Resizing commands change the selection only, never the world.
 
