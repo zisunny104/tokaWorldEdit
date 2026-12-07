@@ -12,6 +12,17 @@ Nukkit 伺服器的方塊編輯插件：選取一塊範圍，然後填滿、替�
 | 可復原性 | 先記復原資料再改世界，中途失敗或取消也能復原；大型紀錄暫存到磁碟 |
 | 方塊完整性 | 保留第二方塊層與方塊實體資料，貼上與堆疊後更新柵欄等相連方塊 |
 
+## 需求
+
+| 項目 | 內容 |
+|---|---|
+| 伺服器 | Nukkit 系核心 |
+| Java | 版本見 `build.gradle.kts` |
+| 前置插件 | 無（選區外框已內建，不需另裝 BoundingBoxAPI） |
+| 其他函式庫 | 無 |
+
+編譯時使用 Lumi 的 API。不同分支的核心 API 可能有差異，換用其他核心請先在測試環境確認。
+
 ## 快速上手
 
 1. 輸入 `//wand` 取得選取工具。
@@ -121,6 +132,17 @@ It centres on the familiar WorldEdit way of working on Nukkit, drawing on SWorld
 | Performance | Work is budgeted by time per tick and backs off when the server is busy; heavily edited chunks are resent whole |
 | Recoverability | Undo data is recorded before the world changes, so failed or cancelled edits can be reverted; large records go to disk |
 | Block integrity | The secondary layer and block entity data are kept; connected blocks such as fences are updated after pasting and stacking |
+
+## Requirements
+
+| Item | Needed |
+|---|---|
+| Server | A Nukkit-family core |
+| Java | See `build.gradle.kts` for the version |
+| Plugin dependencies | None (the selection outline is built in; BoundingBoxAPI is not required) |
+| Other libraries | None |
+
+The plugin is compiled against the Lumi API. Forks differ, so test on a copy of your server before using another core.
 
 ## Quick start
 
