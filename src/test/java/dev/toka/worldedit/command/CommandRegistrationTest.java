@@ -77,7 +77,7 @@ class CommandRegistrationTest {
     @Test void noArgumentCommandsRejectUnexpectedArgumentsBeforeStartingWork() {
         Player allowed=mock(Player.class);when(allowed.hasPermission("we.command")).thenReturn(true);
         assertFalse(new ClipboardCommand(ClipboardCommand.Kind.COPY).execute(allowed,"/copy",new String[]{"unexpected"}));
-        verify(allowed).sendMessage(dev.toka.worldedit.i18n.Messages.text("command.usage","//copy"));
+        verify(allowed).sendMessage(dev.toka.worldedit.i18n.Messages.chat("command.usage","//copy"));
     }
     @Test void bedrockCommandMetadataCanBeGeneratedAndEncoded() {
         Player player=mock(Player.class);Server server=mock(Server.class);
