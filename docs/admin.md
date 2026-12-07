@@ -39,7 +39,7 @@
 
 ## 語言
 
-在 `config.yml` 設定 `language`，內建 `en_US` 與 `zh_TW`。語言檔會放在插件資料夾的 `lang/`，可直接修改文字，也可以新增 `lang/<語系>.yml`。缺少的項目以英文顯示。`${0}`、`${1}` 是代入值，翻譯時請保留。
+內建 `en_US` 與 `zh_TW`。`config.yml` 的 `language` 預設是 `auto`，跟隨伺服器核心的語言（`nukkit.yml` 的 `settings.language`）：繁體中文（`cht`）用 `zh_TW`，沒有對應語言檔時用英文。要固定語言就直接填 `en_US` 或 `zh_TW`。語言檔會放在插件資料夾的 `lang/`，可直接修改文字，也可以新增 `lang/<語系>.yml`。缺少的項目以英文顯示。`${0}`、`${1}` 是代入值，翻譯時請保留。
 
 方塊與物品名稱會盡量依每位玩家的遊戲語言顯示。
 
@@ -106,7 +106,7 @@ More time means faster edits and a busier server. Each tool has its own limits; 
 
 ## Languages
 
-Set `language` in `config.yml`; `en_US` and `zh_TW` are included. Edit the files in the plugin's `lang/` folder or add `lang/<locale>.yml`. Missing entries fall back to English. Keep `${0}`, `${1}` and so on when translating.
+`en_US` and `zh_TW` are included. `language` in `config.yml` defaults to `auto`, which follows the server core (`settings.language` in `nukkit.yml`): Traditional Chinese (`cht`) uses `zh_TW`, and English is used when there is no matching file. Name `en_US` or `zh_TW` to fix the language. Edit the files in the plugin's `lang/` folder or add `lang/<locale>.yml`. Missing entries fall back to English. Keep `${0}`, `${1}` and so on when translating.
 
 Block and item names follow each player's game language where possible.
 

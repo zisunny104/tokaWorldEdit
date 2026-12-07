@@ -46,4 +46,10 @@ class MessagesTest {
         assertTrue(config.load(Messages.class.getResourceAsStream("/lang/" + locale + ".yml")));
         return config;
     }
+
+    @org.junit.jupiter.api.Test void autoLanguageFollowsTheCore() {
+        org.junit.jupiter.api.Assertions.assertEquals("zh_TW", Messages.locale("auto", "cht"));
+        org.junit.jupiter.api.Assertions.assertEquals("en_US", Messages.locale(null, "ukr"));
+        org.junit.jupiter.api.Assertions.assertEquals("en_US", Messages.locale("en_US", "cht"));
+    }
 }

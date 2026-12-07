@@ -43,7 +43,7 @@ public class Main extends PluginBase {
     public void onEnable() {
         instance = this;
         saveDefaultConfig();
-        Messages.configure(getDataFolder().toPath(), getConfig().getString("language", "en_US"),
+        Messages.configure(getDataFolder().toPath(), Messages.locale(getConfig().getString("language", "auto"), getServer().getLanguage().getLang()),
                 message -> getLogger().warning(message));
         ClientNames.configure(getFile().toPath(), message -> getLogger().warning(message));
 

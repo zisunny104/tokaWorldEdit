@@ -19,7 +19,9 @@ performance:
   busy-tps: 18
   busy-tick-millis: 3
 
-language: en_US
+# auto follows the server core's language (settings.language in nukkit.yml).
+# Or name a file in lang/, such as en_US or zh_TW.
+language: auto
 
 clipboard:
   max-blocks: 100000

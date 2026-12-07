@@ -8,7 +8,8 @@ import dev.toka.worldedit.session.EditSession;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
-/** Plans green/naturalize on the server thread in bounded batches, without touching the user's clipboard. */
+/** Plans green/naturalize on the server thread in bounded batches, without touching the user's clipboard.
+ * Behaviour follows FastAsyncWorldEdit (GPL-3.0), adapted to Nukkit's batched placement. */
 public final class SurfaceOperation implements Runnable {
     private final EditSession player;
     private final Level level;

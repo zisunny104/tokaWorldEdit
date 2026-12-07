@@ -94,6 +94,10 @@ Nukkit 伺服器的方塊編輯插件：選取一塊範圍，然後填滿、替�
 
 - `/green` 與 `//naturalize` 的行為參照 [FastAsyncWorldEdit](https://github.com/IntellectualSites/FastAsyncWorldEdit)（GPL-3.0）並改寫為 Nukkit 的分批流程；`//smooth` 的高度圖濾波與選區調整的語意也對照過它。
 - 選區外框取自 [BoundingBoxAPI](https://github.com/zisunny104/BoundingBoxAPI)。
+- 指令命名沿用 [WorldEdit](https://github.com/EngineHub/WorldEdit)（EngineHub）使用者熟悉的慣例。
+- `client-names.properties` 的方塊與物品名稱鍵值取自 Minecraft 的語言檔，權利屬於 Mojang，不在本專案授權範圍內。
+
+Copyright © 2026 zisunny104。Minecraft 是 Mojang／Microsoft 的商標，本專案與其無關。
 
 ---
 
@@ -191,3 +195,7 @@ Licensed under the [GNU General Public License v3.0](LICENSE). Not affiliated wi
 
 - `/green` and `//naturalize` follow the behaviour of [FastAsyncWorldEdit](https://github.com/IntellectualSites/FastAsyncWorldEdit) (GPL-3.0), adapted to Nukkit's batched placement. The height-map filter of `//smooth` and the selection resizing semantics were also checked against it.
 - The selection outline comes from [BoundingBoxAPI](https://github.com/zisunny104/BoundingBoxAPI).
+- Command names follow the conventions familiar from [WorldEdit](https://github.com/EngineHub/WorldEdit) by EngineHub.
+- The block and item name keys in `client-names.properties` come from Minecraft's language file. They belong to Mojang and are not covered by this project's license.
+
+Copyright © 2026 zisunny104. Minecraft is a trademark of Mojang / Microsoft; this project is not affiliated with them.

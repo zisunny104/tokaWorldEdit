@@ -16,6 +16,21 @@ public final class Messages {
     private static volatile Map<String, String> current = bundled("en_US");
     private Messages() { }
 
+    /** "auto" or no value follows the language of the server core; anything else is used as written. */
+    public static String locale(String configured, String coreLanguage) {
+        if (configured != null && !configured.isBlank() && !configured.equalsIgnoreCase("auto")) return configured;
+        return switch (coreLanguage == null ? "" : coreLanguage) {
+            case "cht" -> "zh_TW";
+            case "chs" -> "zh_CN";
+            case "jpn" -> "ja_JP";
+            case "kor" -> "ko_KR";
+            case "deu" -> "de_DE";
+            case "spa" -> "es_ES";
+            case "rus" -> "ru_RU";
+            default -> "en_US";
+        };
+    }
+
     public static synchronized void configure(Path folder, String language, Consumer<String> warn) {
         String locale = language == null ? "en_US" : language.replace('-', '_');
         if (!locale.matches("[a-z]{2}_[A-Z]{2}")) {
