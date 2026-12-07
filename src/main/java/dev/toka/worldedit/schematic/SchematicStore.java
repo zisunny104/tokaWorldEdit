@@ -1,0 +1,98 @@
+package dev.toka.worldedit.schematic;
+
+import cn.nukkit.nbt.NBTIO;
+import cn.nukkit.nbt.tag.CompoundTag;
+import cn.nukkit.nbt.tag.IntTag;
+import cn.nukkit.nbt.tag.ListTag;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.regex.Pattern;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
+
+/** Gzipped NBT files named {@code <name>.schem} in one folder. */
+public class SchematicStore {
+    /** Letters, digits, '_' and '-', with single dots between parts: never a path. */
+    private static final Pattern NAME = Pattern.compile("[\\p{L}\\p{N}_\\-]+(\\.[\\p{L}\\p{N}_\\-]+)*");
+    private final File folder;
+
+    public SchematicStore(File folder) {
+        this.folder = folder;
+        folder.mkdirs();
+    }
+
+    private File file(String name) throws IOException {
+        if (name == null || !NAME.matcher(name).matches()) throw new IOException("Invalid schematic name: " + name);
+        return new File(folder, name + ".schem");
+    }
+
+    public void save(Schematic schematic, String name) throws IOException {
+        CompoundTag root = new CompoundTag()
+                .putShort("Width", schematic.width())
+                .putShort("Height", schematic.height())
+                .putShort("Length", schematic.length())
+                .putIntArray("BlockIds", schematic.blocks())
+                .putIntArray("BlockData", schematic.data());
+        if (schematic.secondaryIds() != null) {
+            root.putIntArray("SecondaryBlockIds", schematic.secondaryIds());
+            root.putIntArray("SecondaryBlockData", schematic.secondaryData());
+        }
+        ListTag<CompoundTag> entities = new ListTag<>("BlockEntities");
+        new TreeMap<>(schematic.blockEntities()).forEach((index, tag) ->
+                entities.add(new CompoundTag().putInt("Index", index).putCompound("Data", tag.clone())));
+        root.putList(entities);
+        try (OutputStream out = new GZIPOutputStream(Files.newOutputStream(file(name).toPath()))) {
+            NBTIO.write(root, out);
+        }
+    }
+
+    public Schematic load(String name) throws IOException {
+        CompoundTag root;
+        try (InputStream in = new GZIPInputStream(Files.newInputStream(file(name).toPath()))) {
+            root = NBTIO.read(in);
+        }
+        requirePair(root, "BlockIds", "BlockData");
+        requirePair(root, "SecondaryBlockIds", "SecondaryBlockData");
+        try {
+            boolean layered = root.contains("SecondaryBlockIds");
+            return new Schematic((short) root.getShort("Width"), (short) root.getShort("Height"), (short) root.getShort("Length"),
+                    values(root, "BlockIds", "Blocks"), values(root, "BlockData", "Data"), entities(root),
+                    layered ? root.getIntArray("SecondaryBlockIds") : null,
+                    layered ? root.getIntArray("SecondaryBlockData") : null);
+        } catch (IllegalArgumentException | ArithmeticException e) {
+            throw new IOException("Invalid schematic " + name, e);
+        }
+    }
+
+    private static void requirePair(CompoundTag root, String first, String second) throws IOException {
+        if (root.contains(first) != root.contains(second)) throw new IOException("Incomplete schematic: " + first + "/" + second);
+    }
+
+    /** Older files stored unsigned bytes. */
+    private static int[] values(CompoundTag root, String key, String byteKey) {
+        if (root.contains(key)) return root.getIntArray(key);
+        byte[] bytes = root.getByteArray(byteKey);
+        int[] result = new int[bytes.length];
+        for (int i = 0; i < bytes.length; i++) result[i] = Byte.toUnsignedInt(bytes[i]);
+        return result;
+    }
+
+    private static Map<Integer, CompoundTag> entities(CompoundTag root) {
+        Map<Integer, CompoundTag> result = new HashMap<>();
+        if (!root.contains("BlockEntities")) return result;
+        if (!(root.get("BlockEntities") instanceof ListTag<?> list)) throw new IllegalArgumentException("Block entities are not a list");
+        for (Object element : list.getAll()) {
+            if (!(element instanceof CompoundTag entry) || !(entry.get("Index") instanceof IntTag)
+                    || !(entry.get("Data") instanceof CompoundTag tag))
+                throw new IllegalArgumentException("Malformed block entity entry");
+            if (result.put(entry.getInt("Index"), tag) != null) throw new IllegalArgumentException("Repeated block entity index");
+        }
+        return result;
+    }
+}

@@ -1,0 +1,21 @@
+package dev.toka.worldedit.engine;
+
+import cn.nukkit.block.Block;
+import cn.nukkit.level.Level;
+import cn.nukkit.math.Vector3;
+
+/** Detached blocks prevent core placement methods from mutating clipboard coordinates. */
+final class BlockSnapshots {
+    private BlockSnapshots() { }
+
+    static Block relative(Block source, int x, int y, int z, Vector3 origin) {
+        Block block = source.clone();
+        block.setComponents(Math.subtractExact(x, origin.getFloorX()),
+                Math.subtractExact(y, origin.getFloorY()), Math.subtractExact(z, origin.getFloorZ()));
+        return block;
+    }
+
+    static void place(Level level, Vector3 target, Block snapshot, boolean update) {
+        level.setBlock(target, snapshot.clone(), true, update);
+    }
+}

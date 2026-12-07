@@ -1,0 +1,11 @@
+name: tokaWorldEdit
+main: dev.toka.worldedit.Main
+version: ${version}
+api: 1.0.0
+permissions:
+  we.command:
+    description: Use the editing commands
+    default: op
+  we.queue.others:
+    description: See every player's editing jobs
+    default: op

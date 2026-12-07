@@ -1,0 +1,90 @@
+package dev.toka.worldedit.command;
+
+import dev.toka.worldedit.i18n.Messages;
+
+import cn.nukkit.Player;
+import cn.nukkit.math.Vector3;
+import dev.toka.worldedit.session.EditSession;
+import dev.toka.worldedit.Main;
+import dev.toka.worldedit.engine.StackOperation;
+import java.util.Locale;
+import java.util.Set;
+import java.util.HashSet;
+
+public class StackCommand extends EditCommand {
+    private final Set<String> busy = new HashSet<>();
+    public StackCommand() {
+        super("/stack", Messages.text("stack.description"));
+        this.commandParameters.clear();
+        this.commandParameters.put("default", new cn.nukkit.command.data.CommandParameter[]{
+            cn.nukkit.command.data.CommandParameter.newType("count", cn.nukkit.command.data.CommandParamType.INT),
+            cn.nukkit.command.data.CommandParameter.newEnum("direction", true,
+                new String[]{"north", "south", "east", "west", "up", "down"}),
+            cn.nukkit.command.data.CommandParameter.newEnum("ignoreAir", true, new String[]{"-a"})
+        });
+        this.commandParameters.put("ignore-air", new cn.nukkit.command.data.CommandParameter[]{
+            cn.nukkit.command.data.CommandParameter.newType("count", cn.nukkit.command.data.CommandParamType.INT),
+            cn.nukkit.command.data.CommandParameter.newEnum("ignoreAir", new String[]{"-a"})
+        });
+    }
+
+    public static int[] direction(String name, Vector3 look) {
+        if (name == null) {
+            double x = Math.abs(look.x), y = Math.abs(look.y), z = Math.abs(look.z);
+            if (y > x && y > z) return new int[]{0, look.y < 0 ? -1 : 1, 0};
+            if (x > z) return new int[]{look.x < 0 ? -1 : 1, 0, 0};
+            return new int[]{0, 0, look.z < 0 ? -1 : 1};
+        }
+        return switch (name.toLowerCase(Locale.ROOT)) {
+            case "north", "n" -> new int[]{0, 0, -1};
+            case "south", "s" -> new int[]{0, 0, 1};
+            case "east", "e" -> new int[]{1, 0, 0};
+            case "west", "w" -> new int[]{-1, 0, 0};
+            case "up", "u" -> new int[]{0, 1, 0};
+            case "down", "d" -> new int[]{0, -1, 0};
+            default -> throw new IllegalArgumentException("Unknown direction: " + name);
+        };
+    }
+
+    public record Arguments(int count, String direction, boolean skipAir) { }
+    public static Arguments parse(String[] args) {
+        if(args.length < 1 || args.length > 3) throw new IllegalArgumentException("Invalid stack arguments");
+        boolean skipAir = args[args.length-1].equals("-a");
+        int positional = args.length - (skipAir ? 1 : 0);
+        if(positional < 1 || positional > 2) throw new IllegalArgumentException("Invalid stack arguments");
+        String direction = positional == 2 ? args[1] : null;
+        direction(direction,new Vector3()); // Reject unknown flags/directions before starting work.
+        return new Arguments(Integer.parseInt(args[0]),direction,skipAir);
+    }
+
+    @Override public void run(Player p, EditSession data, String[] args) {
+        if (args.length < 1 || args.length > 3) {
+            p.sendMessage(Messages.text("stack.usage"));
+            return;
+        }
+        if (!data.hasSelection()) {
+            p.sendMessage(Messages.text("selection.required"));
+            return;
+        }
+        String key = p.getName().toLowerCase(Locale.ROOT);
+        if (busy.contains(key)) { p.sendMessage(Messages.text("stack.busy")); return; }
+        try {
+            Arguments parsed = parse(args);
+            int count = parsed.count();
+            int[] direction = direction(parsed.direction(), p.getDirectionVector());
+            Main plugin = Main.get();
+            StackOperation operation = new StackOperation(data, data.getSelection().getFirst(),
+                data.getSelection().getSecond(), count, direction[0], direction[1], direction[2],
+                plugin.getConfig().getInt("stack.max-blocks", 100000),
+                plugin.getConfig().getInt("stack.blocks-per-tick", 65536), parsed.skipAir(),
+                plugin.getWorldTasks()::schedule);
+            busy.add(key);
+            track(data, operation.start()).whenComplete((changed, error) -> {
+                busy.remove(key);
+                if (error == null) p.sendMessage(Messages.text("stack.done", changed));
+                else p.sendMessage(Messages.text("stack.failed", error.getMessage()));
+            });
+        } catch (RuntimeException e) { p.sendMessage(Messages.text("stack.cannot", e.getMessage())); }
+    }
+}
+

@@ -1,0 +1,56 @@
+package dev.toka.worldedit.command;
+
+import cn.nukkit.Player;
+import cn.nukkit.item.Item;
+import dev.toka.worldedit.WandListener;
+import dev.toka.worldedit.i18n.Messages;
+import dev.toka.worldedit.preview.Previews;
+import dev.toka.worldedit.session.EditSession;
+import java.util.Locale;
+
+/** Picking and clearing the selection by command. */
+public final class SelectCommand extends EditCommand {
+    public enum Action {
+        POS1("/pos1", "/1"), POS2("/pos2", "/2"), DESEL("/desel", "/;", "/sel", "/deselect"), WAND("/wand");
+
+        final String name;
+        final String[] aliases;
+
+        Action(String name, String... aliases) { this.name = name; this.aliases = aliases; }
+    }
+
+    private final Action action;
+
+    public SelectCommand(Action action) {
+        super(action.name, Messages.text("select." + action.name().toLowerCase(Locale.ROOT) + ".description"));
+        this.action = action;
+        setAliases(action.aliases);
+    }
+
+    @Override
+    public void run(Player player, EditSession session, String[] args) {
+        var selection = session.getSelection();
+        switch (action) {
+            case POS1, POS2 -> {
+                if (action == Action.POS1) selection.setFirst(player.getPosition().clone());
+                else selection.setSecond(player.getPosition().clone());
+                Previews.selection(player, selection);
+                player.sendMessage(Messages.text(action == Action.POS1 ? "select.first" : "select.second",
+                        player.getFloorX(), player.getFloorY(), player.getFloorZ()));
+            }
+            case DESEL -> {
+                selection.clear();
+                Previews.selection(player, selection);
+                player.sendMessage(Messages.text("select.cleared"));
+            }
+            case WAND -> {
+                Item axe = Item.get(271);
+                axe.setCustomName(WandListener.WAND_NAME);
+                session.getTools().restoreWand(axe);
+                player.getInventory().setItemInHand(axe);
+                player.getInventory().sendHeldItem(player);
+                player.sendMessage(Messages.text("select.wand-given"));
+            }
+        }
+    }
+}
