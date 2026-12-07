@@ -4,6 +4,14 @@ Nukkit 伺服器的方塊編輯插件：選取一塊範圍，然後填滿、替�
 
 [English](#english)
 
+以 Nukkit 版的 WorldEdit 操作方式為核心，參考 SWorldEdit 與 FastAsyncWorldEdit，著重在：
+
+| 重點 | 做法 |
+|---|---|
+| 效能 | 以時間為單位分配每 tick 的工作量，伺服器忙碌時自動讓出；大量改動整區塊重送 |
+| 可復原性 | 先記復原資料再改世界，中途失敗或取消也能復原；大型紀錄暫存到磁碟 |
+| 方塊完整性 | 保留第二方塊層與方塊實體資料，貼上與堆疊後更新柵欄等相連方塊 |
+
 ## 快速上手
 
 1. 輸入 `//wand` 取得選取工具。
@@ -92,6 +100,7 @@ Nukkit 伺服器的方塊編輯插件：選取一塊範圍，然後填滿、替�
 
 以 [GNU General Public License v3.0](LICENSE) 授權。本專案與 EngineHub 的 WorldEdit 沒有隸屬關係。
 
+- 本插件的功能設計參考 [SWorldEdit](https://github.com/SocialMoods/SWorldEdit)（SocialMoods）與 FastAsyncWorldEdit。
 - `/green` 與 `//naturalize` 的行為參照 [FastAsyncWorldEdit](https://github.com/IntellectualSites/FastAsyncWorldEdit)（GPL-3.0）並改寫為 Nukkit 的分批流程；`//smooth` 的高度圖濾波與選區調整的語意也對照過它。
 - 選區外框取自 [BoundingBoxAPI](https://github.com/zisunny104/BoundingBoxAPI)。
 - 指令命名沿用 [WorldEdit](https://github.com/EngineHub/WorldEdit)（EngineHub）使用者熟悉的慣例。
@@ -104,6 +113,14 @@ Copyright © 2026 zisunny104。Minecraft 是 Mojang／Microsoft 的商標，本�
 # English
 
 A block editing plugin for Nukkit servers: select a box, then fill, replace, copy, rotate or reshape it, and undo when needed.
+
+It centres on the familiar WorldEdit way of working on Nukkit, drawing on SWorldEdit and FastAsyncWorldEdit, with a focus on:
+
+| Focus | How |
+|---|---|
+| Performance | Work is budgeted by time per tick and backs off when the server is busy; heavily edited chunks are resent whole |
+| Recoverability | Undo data is recorded before the world changes, so failed or cancelled edits can be reverted; large records go to disk |
+| Block integrity | The secondary layer and block entity data are kept; connected blocks such as fences are updated after pasting and stacking |
 
 ## Quick start
 
@@ -193,6 +210,7 @@ Put the jar into the server's `plugins/` folder and restart. See [Administration
 
 Licensed under the [GNU General Public License v3.0](LICENSE). Not affiliated with EngineHub's WorldEdit.
 
+- The feature design draws on [SWorldEdit](https://github.com/SocialMoods/SWorldEdit) by SocialMoods and on FastAsyncWorldEdit.
 - `/green` and `//naturalize` follow the behaviour of [FastAsyncWorldEdit](https://github.com/IntellectualSites/FastAsyncWorldEdit) (GPL-3.0), adapted to Nukkit's batched placement. The height-map filter of `//smooth` and the selection resizing semantics were also checked against it.
 - The selection outline comes from [BoundingBoxAPI](https://github.com/zisunny104/BoundingBoxAPI).
 - Command names follow the conventions familiar from [WorldEdit](https://github.com/EngineHub/WorldEdit) by EngineHub.
