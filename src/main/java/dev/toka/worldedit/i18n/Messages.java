@@ -1,7 +1,10 @@
 package dev.toka.worldedit.i18n;
 
 import cn.nukkit.utils.Config;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -10,7 +13,11 @@ import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Plugin-local language catalogues. No external plugin or global core translations required. */
+/**
+ * Plugin-local language catalogues. No external plugin or global core translations required.
+ * Bundled texts always come from the jar; {@code lang/<locale>.yml} only holds the entries an owner changed.
+ * {@code lang/default/} is a copy of the bundled files for reference, rewritten on every start.
+ */
 public final class Messages {
     private static final Pattern ARGUMENT = Pattern.compile("\\$\\{(\\d+)}");
     private static volatile Map<String, String> current = bundled("en_US");
@@ -40,20 +47,27 @@ public final class Messages {
         Map<String, String> next = new HashMap<>(bundled("en_US"));
         try {
             Path directory = folder.resolve("lang");
-            Files.createDirectories(directory);
-            for (String name : new String[]{"en_US", "zh_TW"}) {
-                Path file = directory.resolve(name + ".yml");
-                if (!Files.exists(file)) {
-                    try (InputStream stream = Messages.class.getResourceAsStream("/lang/" + name + ".yml")) {
-                        if (stream != null) Files.copy(stream, file);
-                    }
-                }
-            }
+            writeReference(directory.resolve("default"));
             overlay(next, directory.resolve("en_US.yml"), warn);
             next.putAll(bundled(locale));
             overlay(next, directory.resolve(locale + ".yml"), warn);
         } catch (Exception e) { warn.accept("Cannot load language files: " + e.getMessage()); }
         current = Map.copyOf(next);
+    }
+
+    private static void writeReference(Path directory) throws IOException {
+        Files.createDirectories(directory);
+        byte[] note = ("# Reference only, rewritten on every start. To change a text, copy that line\n"
+                + "# into the file of the same name one folder up.\n").getBytes(StandardCharsets.UTF_8);
+        for (String name : new String[]{"en_US", "zh_TW"}) {
+            try (InputStream stream = Messages.class.getResourceAsStream("/lang/" + name + ".yml")) {
+                if (stream == null) continue;
+                var content = new ByteArrayOutputStream();
+                content.write(note);
+                stream.transferTo(content);
+                Files.write(directory.resolve(name + ".yml"), content.toByteArray());
+            }
+        }
     }
 
     private static void overlay(Map<String, String> target, Path file, Consumer<String> warn) {

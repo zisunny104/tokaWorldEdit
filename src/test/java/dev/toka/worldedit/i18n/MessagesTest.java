@@ -25,7 +25,18 @@ class MessagesTest {
         Messages.configure(dir, "fr_FR", message -> fail(message));
         assertEquals("Test OK", Messages.text("command.usage", "OK"));
         assertEquals("Nothing to undo.", Messages.text("undo.empty"));
-        assertTrue(Files.exists(dir.resolve("lang/zh_TW.yml")));
+        assertTrue(Files.exists(dir.resolve("lang/default/zh_TW.yml")));
+        assertFalse(Files.exists(dir.resolve("lang/zh_TW.yml")));
+    }
+    @Test void ownerFileChangesOnlyItsEntriesAndReferenceIsRewritten() throws Exception {
+        Files.createDirectories(dir.resolve("lang/default"));
+        Files.writeString(dir.resolve("lang/default/zh_TW.yml"), "undo.empty: 'stale'\n");
+        Files.writeString(dir.resolve("lang/zh_TW.yml"), "command.usage: '自訂 ${0}'\n");
+        Messages.configure(dir, "zh_TW", message -> fail(message));
+        assertEquals("自訂 OK", Messages.text("command.usage", "OK"));
+        assertEquals("已複製 3 個方塊至剪貼簿", Messages.text("clipboard.copied", 3));
+        assertNotEquals("stale", Messages.text("undo.empty"));
+        assertTrue(Files.readString(dir.resolve("lang/default/zh_TW.yml")).startsWith("# Reference only"));
     }
     @Test void bundledCataloguesHaveSameKeysAndPlaceholders() {
         Config en = load("en_US"), zh = load("zh_TW");
