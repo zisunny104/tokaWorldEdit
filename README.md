@@ -1,46 +1,193 @@
 # tokaWorldEdit
 
-Nukkit 的方塊編輯插件。與 EngineHub 的 WorldEdit 沒有隸屬關係。
+Nukkit 伺服器的方塊編輯插件：選取一塊範圍，然後填滿、替換、複製、旋轉、整地，需要時復原。
 
-## 功能
+[English](#english)
 
-- 選取：`//wand`、`//pos1`、`//pos2`、`//size`、`//expand`、`//contract`、`//shift`、`//outset`、`//inset`、`//desel`
-- 編輯：`//set`、`//replace`、`//walls`、`//cut`、`//cyl`、`//hcyl`、`//sphere`、`//hsphere`、`//stack`
-- 剪貼簿：`//copy`、`//paste [-a]`、`//rotate y <角度>`、`//undo`、`//redo`、`//schem save|paste <名稱>`
-- 地形：`//smooth`、`//naturalize`、`/green`
-- 工作管理：`//status`、`//queue`、`//cancel`、`//schedule`
-- 查詢工具：`/tool info|none`；`//help` 列出全部指令
+## 快速上手
 
-權限：`we.command`（使用指令）、`we.queue.others`（查看所有人的工作），預設僅 OP。
+1. 輸入 `//wand` 取得選取工具。
+2. 右鍵點一個角落的方塊，再左鍵點對角的方塊。
+3. 輸入 `//set stone`，範圍內就會換成石頭。
+4. 不滿意就輸入 `//undo`。
 
-## 執行方式
+## 說明文件
 
-- 世界的讀寫都在伺服器主執行緒分批進行，壓縮與磁碟讀寫在背景。
-- 每 tick 的時間預算是主要的速度限制（`*.tick-millis`）；`blocks-per-tick` 只是上限。
-  TPS 低於 `performance.busy-tps` 時改用 `performance.busy-tick-millis`。
-- 單一區塊的改動超過 256 格後不再逐格送封包，改為整區塊重送。
-- 動世界之前先記完復原資料；中途失敗或取消時，已改的部分可以 `//undo`。
-- 支援方塊實體 NBT、雙箱配對與第二方塊層。復原紀錄不會跨重啟保留。
+| 文件 | 內容 |
+|---|---|
+| [編輯指南](docs/editing.md) | 方塊寫法、選區、形狀、剪貼簿、復原、Schematic、工作排隊 |
+| [地形與查詢工具](docs/terrain.md) | 抹平、鋪地層、綠化、方塊查詢 |
+| [管理與設定](docs/admin.md) | 安裝、權限、設定、語言、運作方式與限制、建置 |
 
-設定與預設值見 `config.yml`。語言：`en_US`、`zh_TW`，可在 `lang/` 覆寫。
+## 指令一覽
 
-## 從 SWorldEdit 換過來
+`<>` 必填，`[]` 選填。指令限遊戲內玩家使用。
 
-指令與權限相同。第一次啟動時，會把 `plugins/SWorldEdit` 裡的 `.schem` 檔複製過來（原檔保留）。
-舊的 `config.yml` 與語言檔不會沿用。兩個插件不要同時安裝。
+### 說明與選區
 
-## 建置
+| 指令 | 別名 | 作用 |
+|---|---|---|
+| `//help [頁碼]` | | 列出可用指令 |
+| `//wand` | | 取得選取斧 |
+| `//pos1` | `//1` | 以目前位置為第一點 |
+| `//pos2` | `//2` | 以目前位置為第二點 |
+| `//desel` | `//deselect` `//sel` `//;` | 清除選區 |
+| `//size [-c]` | | 選區資訊；`-c` 看剪貼簿 |
+| `//expand <數量> [反向數量] [方向]` | | 擴張選區 |
+| `//expand vert` | | 擴張到完整高度 |
+| `//contract <數量> [反向數量] [方向]` | | 收縮選區 |
+| `//shift <數量> [方向]` | | 平移選區 |
+| `//outset <數量> [-h\|-v]` | | 各面外擴 |
+| `//inset <數量> [-h\|-v]` | | 各面內縮 |
 
-需要 JDK 21。
+### 編輯
 
-```
-./gradlew build
-```
+| 指令 | 別名 | 作用 |
+|---|---|---|
+| `//set <方塊>` | | 填滿選區 |
+| `//replace <原方塊> <新方塊>` | | 替換符合的方塊 |
+| `//walls <方塊>` | `//wall` | 建四周的牆 |
+| `//cut` | | 清空選區（不複製） |
+| `//stack <次數> [方向] [-a]` | | 重複排列選區 |
+| `//cyl <方塊> <半徑>` | | 實心圓 |
+| `//hcyl <方塊> <半徑>` | | 空心圓環 |
+| `//sphere <方塊> <半徑>` | | 實心球 |
+| `//hsphere <方塊> <半徑>` | | 空心球殼 |
+
+### 剪貼簿、復原與檔案
+
+| 指令 | 別名 | 作用 |
+|---|---|---|
+| `//copy` | | 複製選區 |
+| `//paste [-a]` | | 貼上；`-a` 略過空氣 |
+| `//rotate y <角度>` | | 旋轉選區內的方塊 |
+| `//undo` | | 復原 |
+| `//redo` | | 重做 |
+| `//schem save <名稱>` | `//schematic` | 把選區存檔 |
+| `//schem paste <名稱>` | `//schematic` | 貼上檔案 |
+
+### 地形與查詢
+
+| 指令 | 別名 | 作用 |
+|---|---|---|
+| `//smooth [次數]` | | 抹平地表 |
+| `//naturalize` | | 鋪成草、土、石地層 |
+| `/green [半徑] [高度] [-f]` | `//green` | 泥土變草地 |
+| `/tool info\|none` | `//tool` | 方塊查詢工具 |
+
+### 工作管理
+
+| 指令 | 作用 |
+|---|---|
+| `//status` | 查看自己的工作 |
+| `//queue` | 查看佇列 |
+| `//cancel` | 取消工作與排程 |
+| `//schedule <秒數> <指令> [參數]` | 延後執行 |
+
+## 安裝
+
+把 jar 放進伺服器的 `plugins/` 後重啟。詳見[管理與設定](docs/admin.md)。
 
 ## 授權與致謝
 
-[GPL-3.0](LICENSE)。
+以 [GNU General Public License v3.0](LICENSE) 授權。本專案與 EngineHub 的 WorldEdit 沒有隸屬關係。
 
-- `/green` 與 `//naturalize` 的行為參照 [FastAsyncWorldEdit](https://github.com/IntellectualSites/FastAsyncWorldEdit)
-  （GPL-3.0），並改寫為 Nukkit 的分批流程；`//smooth` 的高度圖濾波也對照過其做法。
-- 選區預覽取自 [BoundingBoxAPI](https://github.com/zisunny104/BoundingBoxAPI)。
+- `/green` 與 `//naturalize` 的行為參照 [FastAsyncWorldEdit](https://github.com/IntellectualSites/FastAsyncWorldEdit)（GPL-3.0）並改寫為 Nukkit 的分批流程；`//smooth` 的高度圖濾波與選區調整的語意也對照過它。
+- 選區外框取自 [BoundingBoxAPI](https://github.com/zisunny104/BoundingBoxAPI)。
+
+---
+
+# English
+
+A block editing plugin for Nukkit servers: select a box, then fill, replace, copy, rotate or reshape it, and undo when needed.
+
+## Quick start
+
+1. Run `//wand` to get the selection tool.
+2. Right click one corner block, then left click the opposite one.
+3. Run `//set stone` to fill the box with stone.
+4. Run `//undo` if you changed your mind.
+
+## Documentation
+
+| Page | Covers |
+|---|---|
+| [Editing guide](docs/editing.md#english) | Block names, selections, shapes, clipboard, undo, schematics, job queue |
+| [Terrain and query tools](docs/terrain.md#english) | Smoothing, layering, greening, block inspection |
+| [Administration](docs/admin.md#english) | Install, permissions, configuration, languages, behaviour and limits, build |
+
+## Commands
+
+`<>` required, `[]` optional. Commands are for players in game.
+
+### Help and selection
+
+| Command | Aliases | Effect |
+|---|---|---|
+| `//help [page]` | | List available commands |
+| `//wand` | | Get the selection axe |
+| `//pos1` | `//1` | Corner 1 at your position |
+| `//pos2` | `//2` | Corner 2 at your position |
+| `//desel` | `//deselect` `//sel` `//;` | Clear the selection |
+| `//size [-c]` | | Selection info; `-c` for the clipboard |
+| `//expand <amount> [reverse-amount] [direction]` | | Grow the selection |
+| `//expand vert` | | Grow to full height |
+| `//contract <amount> [reverse-amount] [direction]` | | Shrink the selection |
+| `//shift <amount> [direction]` | | Move the selection |
+| `//outset <amount> [-h\|-v]` | | Grow every side |
+| `//inset <amount> [-h\|-v]` | | Shrink every side |
+
+### Editing
+
+| Command | Aliases | Effect |
+|---|---|---|
+| `//set <block>` | | Fill the selection |
+| `//replace <from> <to>` | | Replace matching blocks |
+| `//walls <block>` | `//wall` | Build the surrounding walls |
+| `//cut` | | Empty the selection (no copy) |
+| `//stack <count> [direction] [-a]` | | Repeat the selection |
+| `//cyl <block> <radius>` | | Filled circle |
+| `//hcyl <block> <radius>` | | Ring |
+| `//sphere <block> <radius>` | | Solid ball |
+| `//hsphere <block> <radius>` | | Hollow shell |
+
+### Clipboard, undo and files
+
+| Command | Aliases | Effect |
+|---|---|---|
+| `//copy` | | Copy the selection |
+| `//paste [-a]` | | Paste; `-a` skips air |
+| `//rotate y <degrees>` | | Rotate the selected blocks |
+| `//undo` | | Undo |
+| `//redo` | | Redo |
+| `//schem save <name>` | `//schematic` | Save the selection to a file |
+| `//schem paste <name>` | `//schematic` | Paste a file |
+
+### Terrain and inspection
+
+| Command | Aliases | Effect |
+|---|---|---|
+| `//smooth [iterations]` | | Smooth the surface |
+| `//naturalize` | | Grass, dirt and stone layers |
+| `/green [radius] [height] [-f]` | `//green` | Turn dirt into grass |
+| `/tool info\|none` | `//tool` | Block query tool |
+
+### Job management
+
+| Command | Effect |
+|---|---|
+| `//status` | Show your work |
+| `//queue` | Show the queue |
+| `//cancel` | Cancel work and schedules |
+| `//schedule <seconds> <command> [arguments]` | Run later |
+
+## Install
+
+Put the jar into the server's `plugins/` folder and restart. See [Administration](docs/admin.md#english).
+
+## License and credits
+
+Licensed under the [GNU General Public License v3.0](LICENSE). Not affiliated with EngineHub's WorldEdit.
+
+- `/green` and `//naturalize` follow the behaviour of [FastAsyncWorldEdit](https://github.com/IntellectualSites/FastAsyncWorldEdit) (GPL-3.0), adapted to Nukkit's batched placement. The height-map filter of `//smooth` and the selection resizing semantics were also checked against it.
+- The selection outline comes from [BoundingBoxAPI](https://github.com/zisunny104/BoundingBoxAPI).

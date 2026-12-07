@@ -15,18 +15,12 @@ import dev.toka.worldedit.preview.BoundingBoxes;
 import dev.toka.worldedit.schematic.SchematicService;
 import dev.toka.worldedit.schematic.SchematicStore;
 import dev.toka.worldedit.session.EditSession;
-import java.io.IOException;
-import java.nio.file.DirectoryStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 public class Main extends PluginBase {
-    /** Data folder of the plugin this one replaces; only its saved schematics are taken over. */
-    private static final String PREVIOUS_FOLDER = "SWorldEdit";
     private static Main instance;
 
     private final Map<String, EditSession> sessions = new HashMap<>();
@@ -52,7 +46,6 @@ public class Main extends PluginBase {
         Messages.configure(getDataFolder().toPath(), getConfig().getString("language", "en_US"),
                 message -> getLogger().warning(message));
         ClientNames.configure(getFile().toPath(), message -> getLogger().warning(message));
-        takeOverSchematics(getDataFolder().toPath().resolveSibling(PREVIOUS_FOLDER), getDataFolder().toPath());
 
         worldTasks = new WorldTasks(task -> getServer().getScheduler().scheduleDelayedTask(this, task, 1));
         workTracker = new WorkTracker(worldTasks::schedule,
@@ -96,24 +89,6 @@ public class Main extends PluginBase {
                 config.getInt("clipboard.streaming.max-jobs", 4),
                 historySteps(),
                 config.getInt("clipboard.streaming.max-stores", 128));
-    }
-
-    /** Copies, never moves: the old folder stays usable for a rollback. */
-    private void takeOverSchematics(Path previous, Path current) {
-        if (!Files.isDirectory(previous)) return;
-        int copied = 0;
-        try (DirectoryStream<Path> files = Files.newDirectoryStream(previous, "*.schem")) {
-            Files.createDirectories(current);
-            for (Path file : files) {
-                Path target = current.resolve(file.getFileName().toString());
-                if (Files.exists(target)) continue;
-                Files.copy(file, target);
-                copied++;
-            }
-        } catch (IOException e) {
-            getLogger().warning("Cannot copy schematics from " + previous, e);
-        }
-        if (copied > 0) getLogger().info("Copied " + copied + " schematics from " + previous);
     }
 
     @Override
