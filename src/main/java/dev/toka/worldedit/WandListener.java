@@ -185,7 +185,7 @@ public class WandListener implements Listener {
         if (second) selection.setSecond(block.getLocation().clone());
         else selection.setFirst(block.getLocation().clone());
         Previews.selection(player, selection);
-        player.sendMessage(Messages.text(second ? "select.second" : "select.first",
+        player.sendMessage(Messages.chat(second ? "select.second" : "select.first",
                 block.getFloorX(), block.getFloorY(), block.getFloorZ()));
     }
 

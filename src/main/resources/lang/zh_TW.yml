@@ -1,3 +1,5 @@
+# Shown before chat messages; set to "" to remove it.
+"prefix": "§7[世界編輯]§r "
 "block.unknown": "未知或核心不支援的方塊：${0}"
 "clipboard.copied": "已複製 ${0} 個方塊至剪貼簿"
 "clipboard.copy.description": "複製選區至剪貼簿"

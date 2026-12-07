@@ -43,11 +43,11 @@ public abstract class EditCommand extends Command {
             return false;
         }
         if (!player.hasPermission("we.command")) {
-            player.sendMessage(Messages.text("command.no-permission"));
+            player.sendMessage(Messages.chat("command.no-permission"));
             return false;
         }
         if (!accepts(args.length)) {
-            sender.sendMessage(Messages.text("command.usage", syntax()));
+            sender.sendMessage(Messages.chat("command.usage", syntax()));
             return false;
         }
         try {
@@ -56,7 +56,7 @@ public abstract class EditCommand extends Command {
             else if (mustWait(session)) queue(player, session, args);
             else start(player, session, args);
         } catch (RuntimeException e) {
-            player.sendMessage(Messages.text("command.failed", "/" + getName(), e.getMessage()));
+            player.sendMessage(Messages.chat("command.failed", "/" + getName(), e.getMessage()));
         }
         return true;
     }
@@ -92,7 +92,7 @@ public abstract class EditCommand extends Command {
                 () -> player.isOnline() && player.hasPermission("we.command") && player.getLevel() == world && loaded(world)
                         && (first == null || loaded(first.level)) && (second == null || loaded(second.level)),
                 () -> withSelection(selection, first, second, () -> start(player, session, saved)));
-        player.sendMessage(Messages.text("work.queued-command", id, label));
+        player.sendMessage(Messages.chat("work.queued-command", id, label));
     }
 
     static void withSelection(Selection selection, Position first, Position second, Runnable action) {
@@ -114,7 +114,7 @@ public abstract class EditCommand extends Command {
     /** Tells the player and returns false when a corner is missing. */
     protected static boolean requireSelection(Player player, EditSession session) {
         if (session.hasSelection()) return true;
-        player.sendMessage(Messages.text("selection.required"));
+        player.sendMessage(Messages.chat("selection.required"));
         return false;
     }
 
@@ -136,7 +136,7 @@ public abstract class EditCommand extends Command {
     protected void report(Player player, EditSession session, CompletableFuture<Integer> work, IntConsumer done) {
         track(session, work).whenComplete((count, error) -> {
             if (error == null) done.accept(count);
-            else player.sendMessage(Messages.text("command.failed", "/" + getName(), error.getMessage()));
+            else player.sendMessage(Messages.chat("command.failed", "/" + getName(), error.getMessage()));
         });
     }
 }

@@ -26,10 +26,10 @@ public final class HelpCommand extends EditCommand {
         try { page = args.length == 0 ? 1 : Integer.parseInt(args[0]); }
         catch (NumberFormatException e) { page = 0; }
         if (page < 1 || page > pages) {
-            player.sendMessage(Messages.text("help.pages", pages));
+            player.sendMessage(Messages.chat("help.pages", pages));
             return;
         }
-        player.sendMessage(Messages.text("help.header", page, pages));
+        player.sendMessage(Messages.chat("help.header", page, pages));
         usable.stream().skip((long) (page - 1) * PER_PAGE).limit(PER_PAGE)
                 .forEach(command -> player.sendMessage(command.syntax() + " — " + command.getDescription()));
     }

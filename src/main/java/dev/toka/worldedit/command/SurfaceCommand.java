@@ -15,17 +15,17 @@ abstract class SurfaceCommand extends EditCommand {
     abstract SurfaceOperation operation(Player player,EditSession data,String[] args,Main plugin);
     @Override public final void run(Player player,EditSession data,String[] args){
         if(selectionRequired && !data.hasSelection()){
-            player.sendMessage(Messages.text("selection.required"));return;
+            player.sendMessage(Messages.chat("selection.required"));return;
         }
         UUID id=player.getUniqueId();
-        if(busy.contains(id)){player.sendMessage(Messages.text("surface.busy"));return;}
+        if(busy.contains(id)){player.sendMessage(Messages.chat("surface.busy"));return;}
         try{
             SurfaceOperation work=operation(player,data,args,Main.get());
             busy.add(id);
             track(data, work.start()).whenComplete((count,error)->{
                 busy.remove(id);
-                player.sendMessage(error==null?Messages.text(kind+".success",count):Messages.text("surface.failed",error.getMessage()));
+                player.sendMessage(error==null?Messages.chat(kind+".success",count):Messages.chat("surface.failed",error.getMessage()));
             });
-        }catch(RuntimeException e){player.sendMessage(Messages.text("surface.failed",e.getMessage()));}
+        }catch(RuntimeException e){player.sendMessage(Messages.chat("surface.failed",e.getMessage()));}
     }
 }

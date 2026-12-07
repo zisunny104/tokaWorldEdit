@@ -25,14 +25,14 @@ public final class ScheduleCommand extends EditCommand {
         var command = plugin.getServer().getCommandMap().getCommand("/" + name);
         if (!(command instanceof EditCommand edit) || !java.util.Set.of(
                 "set", "walls", "replace", "cut", "smooth", "naturalize").contains(name)) {
-            player.sendMessage(Messages.text("work.schedule-command"));
+            player.sendMessage(Messages.chat("work.schedule-command"));
             return;
         }
         String[] arguments = Arrays.copyOfRange(args, 2, args.length);
         Position first = detached(owner.getSelection().getFirst());
         Position second = detached(owner.getSelection().getSecond());
         if (first == null || second == null || first.level != second.level) {
-            player.sendMessage(Messages.text("selection.required"));
+            player.sendMessage(Messages.chat("selection.required"));
             return;
         }
         Position origin = detached(player);
@@ -44,6 +44,6 @@ public final class ScheduleCommand extends EditCommand {
                         && owner.getPlayer().getLevel() == origin.level,
                 () -> withSelection(owner.getSelection(), first, second,
                         () -> edit.execute(owner.getPlayer(), edit.getName(), arguments)));
-        player.sendMessage(Messages.text("work.scheduled", id, args[0], label));
+        player.sendMessage(Messages.chat("work.scheduled", id, args[0], label));
     }
 }

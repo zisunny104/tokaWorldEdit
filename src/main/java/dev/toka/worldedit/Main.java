@@ -51,7 +51,7 @@ public class Main extends PluginBase {
         workTracker = new WorkTracker(worldTasks::schedule,
                 (owner, message) -> {
                     Player player = owner.getPlayer();
-                    if (player != null && player.isOnline()) player.sendMessage(message);
+                    if (player != null && player.isOnline()) player.sendMessage(Messages.prefixed(message));
                 },
                 getConfig().getInt("progress.interval-seconds", 5), getConfig().getInt("editing.max-jobs", 4), System::nanoTime);
         streamingClipboard = new StreamingClipboard(streamingSettings(), worldTasks::schedule,

@@ -1,3 +1,5 @@
+# Shown before chat messages; set to "" to remove it.
+"prefix": "§7[WE]§r "
 "block.unknown": "No such block on this server: ${0}"
 "clipboard.copied": "${0} blocks copied."
 "clipboard.copy.description": "Copy the selection"

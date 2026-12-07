@@ -48,6 +48,8 @@
 
 新增其他語言就建立 `lang/<語系>.yml`，沒寫到的項目以英文顯示。`${0}`、`${1}` 是代入值，翻譯時請保留。
 
+聊天訊息的前綴是語言檔的 `prefix`（繁中預設 `§7[世界編輯]§r `，英文 `§7[WE]§r `）。要改名或換顏色就在 `lang/<語系>.yml` 寫一行；寫成空字串就不顯示。
+
 方塊與物品名稱會盡量依每位玩家的遊戲語言顯示。
 
 ## 運作方式與限制
@@ -123,6 +125,8 @@ More time means faster edits and a busier server. Each tool has its own limits; 
 | `lang/<locale>.yml` | Created by you with only the lines you change; everything else follows the bundled texts, including future updates |
 
 To add a language, create `lang/<locale>.yml`; entries it lacks fall back to English. Keep `${0}`, `${1}` and so on when translating.
+
+The chat prefix is the `prefix` entry (`§7[WE]§r ` in English, `§7[世界編輯]§r ` in Traditional Chinese). Put your own line in `lang/<locale>.yml` to rename or recolour it, or an empty string to hide it.
 
 Block and item names follow each player's game language where possible.
 

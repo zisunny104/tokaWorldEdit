@@ -26,27 +26,27 @@ public final class SchematicCommand extends EditCommand {
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "save" -> {
                 if (!requireSelection(player, session)) return;
-                player.sendMessage(Messages.text("schematic.saving"));
+                player.sendMessage(Messages.chat("schematic.saving"));
                 track(session, schematics.save(session, name)).whenComplete((ignored, error) -> {
-                    if (error == null) player.sendMessage(Messages.text("schematic.saved", name));
+                    if (error == null) player.sendMessage(Messages.chat("schematic.saved", name));
                     else failed(player, name, error);
                 });
             }
             case "paste" -> {
                 Position here = new Position(player.getFloorX(), player.getFloorY(), player.getFloorZ(), player.getLevel());
-                player.sendMessage(Messages.text("schematic.loading"));
+                player.sendMessage(Messages.chat("schematic.loading"));
                 track(session, schematics.load(session, here, name)).whenComplete((placed, error) -> {
-                    if (error == null) player.sendMessage(Messages.text("schematic.pasted", name, placed));
+                    if (error == null) player.sendMessage(Messages.chat("schematic.pasted", name, placed));
                     else failed(player, name, error);
                 });
             }
-            default -> player.sendMessage(Messages.text("command.usage", syntax()));
+            default -> player.sendMessage(Messages.chat("command.usage", syntax()));
         }
     }
 
     private void failed(Player player, String name, Throwable error) {
         Main plugin = Main.get();
         if (plugin != null) plugin.getLogger().warning("Schematic " + name + " failed", error);
-        player.sendMessage(Messages.text("command.failed", "//schem", error.getMessage()));
+        player.sendMessage(Messages.chat("command.failed", "//schem", error.getMessage()));
     }
 }

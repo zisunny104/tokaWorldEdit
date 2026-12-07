@@ -12,13 +12,13 @@ public final class ToolCommand extends EditCommand {
     }
     @Override public void run(Player player, EditSession data, String[] args) {
         if(args.length != 1 || !(args[0].equalsIgnoreCase("info") || args[0].equalsIgnoreCase("none"))) {
-            player.sendMessage(Messages.text("command.usage",syntax())); return;
+            player.sendMessage(Messages.chat("command.usage",syntax())); return;
         }
         var item=player.getInventory().getItemInHand();
-        if(item == null || item.getId()==0) { player.sendMessage(Messages.text("tool.hold-item")); return; }
+        if(item == null || item.getId()==0) { player.sendMessage(Messages.chat("tool.hold-item")); return; }
         boolean info=args[0].equalsIgnoreCase("info");
         data.getTools().bind(item,info ? ToolBindings.Mode.INFO : ToolBindings.Mode.NONE);
         dev.toka.worldedit.engine.ClientNames.sendItem(player, item,
-                name -> Messages.text(info ? "tool.info.bound" : "tool.none", name));
+                name -> Messages.chat(info ? "tool.info.bound" : "tool.none", name));
     }
 }

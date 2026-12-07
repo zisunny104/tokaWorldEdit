@@ -18,12 +18,12 @@ public final class WorkCommand extends EditCommand {
     @Override public void run(Player player, EditSession owner, String[] args) {
         var tracker = Main.get().getWorkTracker();
         if (mode == Mode.CANCEL) {
-            player.sendMessage(Messages.text(tracker.cancel(owner) ? "work.cancel-requested" : "work.empty"));
+            player.sendMessage(Messages.chat(tracker.cancel(owner) ? "work.cancel-requested" : "work.empty"));
             return;
         }
         boolean everyone = mode == Mode.QUEUE && player.hasPermission("we.queue.others");
         var lines = tracker.status(owner, everyone);
-        if (lines.isEmpty()) player.sendMessage(Messages.text("work.empty"));
-        else lines.forEach(player::sendMessage);
+        if (lines.isEmpty()) player.sendMessage(Messages.chat("work.empty"));
+        else lines.forEach(line -> player.sendMessage(Messages.prefixed(line)));
     }
 }

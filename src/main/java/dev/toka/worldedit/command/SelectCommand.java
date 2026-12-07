@@ -35,13 +35,13 @@ public final class SelectCommand extends EditCommand {
                 if (action == Action.POS1) selection.setFirst(player.getPosition().clone());
                 else selection.setSecond(player.getPosition().clone());
                 Previews.selection(player, selection);
-                player.sendMessage(Messages.text(action == Action.POS1 ? "select.first" : "select.second",
+                player.sendMessage(Messages.chat(action == Action.POS1 ? "select.first" : "select.second",
                         player.getFloorX(), player.getFloorY(), player.getFloorZ()));
             }
             case DESEL -> {
                 selection.clear();
                 Previews.selection(player, selection);
-                player.sendMessage(Messages.text("select.cleared"));
+                player.sendMessage(Messages.chat("select.cleared"));
             }
             case WAND -> {
                 Item axe = Item.get(271);
@@ -49,7 +49,7 @@ public final class SelectCommand extends EditCommand {
                 session.getTools().restoreWand(axe);
                 player.getInventory().setItemInHand(axe);
                 player.getInventory().sendHeldItem(player);
-                player.sendMessage(Messages.text("select.wand-given"));
+                player.sendMessage(Messages.chat("select.wand-given"));
             }
         }
     }

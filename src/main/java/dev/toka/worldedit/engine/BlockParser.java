@@ -26,7 +26,7 @@ public class BlockParser {
     public static Block parse(String input, Player player) {
         Block result = resolve(input);
         if (result == null && player != null) {
-            player.sendMessage(Messages.text("block.unknown", input));
+            player.sendMessage(Messages.chat("block.unknown", input));
         }
         return result;
     }

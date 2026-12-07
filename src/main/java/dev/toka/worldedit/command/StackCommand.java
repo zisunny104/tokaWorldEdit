@@ -59,15 +59,15 @@ public class StackCommand extends EditCommand {
 
     @Override public void run(Player p, EditSession data, String[] args) {
         if (args.length < 1 || args.length > 3) {
-            p.sendMessage(Messages.text("stack.usage"));
+            p.sendMessage(Messages.chat("stack.usage"));
             return;
         }
         if (!data.hasSelection()) {
-            p.sendMessage(Messages.text("selection.required"));
+            p.sendMessage(Messages.chat("selection.required"));
             return;
         }
         String key = p.getName().toLowerCase(Locale.ROOT);
-        if (busy.contains(key)) { p.sendMessage(Messages.text("stack.busy")); return; }
+        if (busy.contains(key)) { p.sendMessage(Messages.chat("stack.busy")); return; }
         try {
             Arguments parsed = parse(args);
             int count = parsed.count();
@@ -81,10 +81,10 @@ public class StackCommand extends EditCommand {
             busy.add(key);
             track(data, operation.start()).whenComplete((changed, error) -> {
                 busy.remove(key);
-                if (error == null) p.sendMessage(Messages.text("stack.done", changed));
-                else p.sendMessage(Messages.text("stack.failed", error.getMessage()));
+                if (error == null) p.sendMessage(Messages.chat("stack.done", changed));
+                else p.sendMessage(Messages.chat("stack.failed", error.getMessage()));
             });
-        } catch (RuntimeException e) { p.sendMessage(Messages.text("stack.cannot", e.getMessage())); }
+        } catch (RuntimeException e) { p.sendMessage(Messages.chat("stack.cannot", e.getMessage())); }
     }
 }
 

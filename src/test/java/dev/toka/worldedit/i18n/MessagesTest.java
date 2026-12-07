@@ -63,4 +63,12 @@ class MessagesTest {
         org.junit.jupiter.api.Assertions.assertEquals("en_US", Messages.locale(null, "ukr"));
         org.junit.jupiter.api.Assertions.assertEquals("en_US", Messages.locale("en_US", "cht"));
     }
+
+    @Test void chatLinesCarryAPrefixTheOwnerCanChange() throws Exception {
+        Messages.configure(dir, "zh_TW", message -> fail(message));
+        assertEquals("§7[世界編輯]§r " + Messages.text("undo.empty"), Messages.chat("undo.empty"));
+        Files.writeString(dir.resolve("lang/zh_TW.yml"), "prefix: ''");
+        Messages.configure(dir, "zh_TW", message -> fail(message));
+        assertEquals(Messages.text("undo.empty"), Messages.chat("undo.empty"));
+    }
 }

@@ -64,10 +64,10 @@ public final class BlockCommand extends EditCommand {
             if (target == null) return;
             report(player, session, edits.replace(session, first, second, block, target),
                     count -> ClientNames.sendBlocks(player, block, target,
-                            (from, to) -> Messages.text("edit.replaced", count, from, to)));
+                            (from, to) -> Messages.chat("edit.replaced", count, from, to)));
         } else if (kind == Kind.SET) {
             report(player, session, edits.set(session, first, second, block),
-                    count -> ClientNames.sendBlock(player, block, name -> Messages.text("edit.set", count, name)));
+                    count -> ClientNames.sendBlock(player, block, name -> Messages.chat("edit.set", count, name)));
         } else {
             report(player, session, edits.walls(session, first, second, block), done(player));
         }
@@ -80,7 +80,7 @@ public final class BlockCommand extends EditCommand {
         try { radius = Integer.parseInt(args[1]); }
         catch (NumberFormatException e) { radius = 0; }
         if (radius < 1 || radius > kind.maxRadius) {
-            player.sendMessage(Messages.text("edit.radius", kind.maxRadius));
+            player.sendMessage(Messages.chat("edit.radius", kind.maxRadius));
             return;
         }
         boolean sphere = kind == Kind.SPHERE || kind == Kind.HSPHERE;
@@ -90,6 +90,6 @@ public final class BlockCommand extends EditCommand {
     }
 
     private static IntConsumer done(Player player) {
-        return count -> player.sendMessage(Messages.text("edit.done", count));
+        return count -> player.sendMessage(Messages.chat("edit.done", count));
     }
 }

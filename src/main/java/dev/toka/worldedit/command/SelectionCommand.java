@@ -74,18 +74,18 @@ public final class SelectionCommand extends EditCommand {
         try{
             var parsed=parse(kind,args);
             if(parsed.clipboard()){
-                var b=clipboard(data);player.sendMessage(Messages.text("selection.clipboard-size",b.width(),b.height(),b.length(),b.volume(),data.clipboard.size()));return;
+                var b=clipboard(data);player.sendMessage(Messages.chat("selection.clipboard-size",b.width(),b.height(),b.length(),b.volume(),data.clipboard.size()));return;
             }
-            if(!data.hasSelection()){player.sendMessage(Messages.text("selection.required"));return;}
+            if(!data.hasSelection()){player.sendMessage(Messages.chat("selection.required"));return;}
             var selection=data.getSelection();var b=SelectionBounds.of(selection.getFirst(),selection.getSecond());
-            if(kind==Kind.SIZE){player.sendMessage(Messages.text("selection.size",b.minX(),b.minY(),b.minZ(),b.maxX(),b.maxY(),b.maxZ(),b.width(),b.height(),b.length(),b.volume()));return;}
+            if(kind==Kind.SIZE){player.sendMessage(Messages.chat("selection.size",b.minX(),b.minY(),b.minZ(),b.maxX(),b.maxY(),b.maxZ(),b.width(),b.height(),b.length(),b.volume()));return;}
             var level=selection.getFirst().level;
             SelectionBounds changed=parsed.fullHeight()?b.vertical(level.getMinBlockY(),level.getMaxBlockY()):switch(kind){
                 case OUTSET,INSET -> b.symmetric(parsed.amount(),kind==Kind.INSET,parsed.horizontal(),parsed.vertical());
                 default -> b.directional(kind.name().toLowerCase(Locale.ROOT),parsed.amount(),parsed.reverse(),direction(parsed.direction(),player.getDirectionVector()));
             };
             changed.apply(selection);Previews.selection(player,selection);
-            player.sendMessage(Messages.text("selection.updated",changed.width(),changed.height(),changed.length(),changed.volume()));
-        }catch(RuntimeException e){player.sendMessage(Messages.text("selection.failed",e.getMessage()));}
+            player.sendMessage(Messages.chat("selection.updated",changed.width(),changed.height(),changed.length(),changed.volume()));
+        }catch(RuntimeException e){player.sendMessage(Messages.chat("selection.failed",e.getMessage()));}
     }
 }

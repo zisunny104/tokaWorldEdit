@@ -44,7 +44,7 @@ public final class BlockInfo {
         return describe(block, block.getName());
     }
     public static void send(cn.nukkit.Player player, Block block) {
-        ClientNames.sendBlock(player, block, name -> describe(block, name));
+        ClientNames.sendBlock(player, block, name -> Messages.prefixed(describe(block, name)));
     }
     private static String describe(Block block, String displayName) {
         String identifier=identifier(block), input=input(block,identifier);

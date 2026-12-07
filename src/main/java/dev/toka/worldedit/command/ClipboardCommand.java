@@ -54,22 +54,22 @@ public final class ClipboardCommand extends EditCommand {
             session.clipboard = copied;
             var engine = Main.get().getStreamingClipboard();
             if (engine != null) engine.release(previous);
-            player.sendMessage(Messages.text("clipboard.copied", count));
+            player.sendMessage(Messages.chat("clipboard.copied", count));
         });
     }
 
     private void paste(Player player, EditSession session, String[] args) {
         if (args.length == 1 && !args[0].equals("-a")) {
-            player.sendMessage(Messages.text("command.usage", syntax()));
+            player.sendMessage(Messages.chat("command.usage", syntax()));
             return;
         }
         if (session.clipboard == null || session.clipboard.isEmpty()) {
-            player.sendMessage(Messages.text("clipboard.empty"));
+            player.sendMessage(Messages.chat("clipboard.empty"));
             return;
         }
         Position here = new Position(player.x, player.y, player.z, player.getLevel());
         report(player, session, EditApi.paste(session, here, session.clipboard, args.length == 1),
-                count -> player.sendMessage(Messages.text("clipboard.pasted", count)));
+                count -> player.sendMessage(Messages.chat("clipboard.pasted", count)));
     }
 
     private void rotate(Player player, EditSession session, String[] args) {
@@ -77,23 +77,23 @@ public final class ClipboardCommand extends EditCommand {
         try { degrees = Integer.parseInt(args[1]); }
         catch (NumberFormatException e) { degrees = -1; }
         if (!args[0].equalsIgnoreCase("y") || degrees < 0 || degrees > 360) {
-            player.sendMessage(Messages.text("clipboard.rotate.usage"));
+            player.sendMessage(Messages.chat("clipboard.rotate.usage"));
             return;
         }
         if (!requireSelection(player, session)) return;
         Position center = new Position(player.x, player.y, player.z, player.getLevel());
         int turn = degrees % 360;
         report(player, session, Main.get().getWorldEdits().rotate(session, center, session.getSelection(), turn),
-                count -> player.sendMessage(Messages.text("clipboard.rotated", count, turn)));
+                count -> player.sendMessage(Messages.chat("clipboard.rotated", count, turn)));
     }
 
     private void replay(Player player, EditSession session) {
         boolean redo = kind == Kind.REDO;
         if ((redo ? session.redoSteps : session.undoSteps).isEmpty()) {
-            player.sendMessage(Messages.text(redo ? "redo.empty" : "undo.empty"));
+            player.sendMessage(Messages.chat(redo ? "redo.empty" : "undo.empty"));
             return;
         }
         report(player, session, EditApi.replay(session, redo),
-                count -> player.sendMessage(Messages.text(redo ? "redo.done" : "undo.done", count)));
+                count -> player.sendMessage(Messages.chat(redo ? "redo.done" : "undo.done", count)));
     }
 }

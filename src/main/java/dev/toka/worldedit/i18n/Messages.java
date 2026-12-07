@@ -92,6 +92,11 @@ public final class Messages {
         return values;
     }
 
+    /** A chat line for a player: the configurable prefix and the text of the key. */
+    public static String chat(String key, Object... values) { return prefixed(text(key, values)); }
+
+    public static String prefixed(String message) { return current.getOrDefault("prefix", "") + message; }
+
     public static String text(String key, Object... values) {
         String template = current.getOrDefault(key, key);
         Matcher matcher = ARGUMENT.matcher(template);
