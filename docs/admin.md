@@ -22,6 +22,7 @@
 | `language` | 訊息語言 |
 | `performance` | 伺服器忙碌時（TPS 偏低）縮小每 tick 的工作時間 |
 | `editing` | 單次編輯的方塊上限、同時進行的工作數 |
+| `selection` | `//hpos1`、`//hpos2` 的最遠距離 |
 | `history` | 每人保留的復原步數、記憶體中紀錄的上限 |
 | `clipboard`、`clipboard.streaming` | 複製貼上與分頁暫存的上限、磁碟空間保留量、每 tick 工作量 |
 | `stack`、`smooth`、`surface` | 各工具自己的上限與工作量 |
@@ -39,7 +40,9 @@
 
 ## 語言
 
-內建 `en_US` 與 `zh_TW`。`config.yml` 的 `language` 預設是 `auto`，跟隨伺服器核心的語言（`nukkit.yml` 的 `settings.language`）：繁體中文（`cht`）用 `zh_TW`，沒有對應語言檔時用英文。要固定語言就直接填 `en_US` 或 `zh_TW`。### 修改文字
+內建 `en_US` 與 `zh_TW`。`config.yml` 的 `language` 預設是 `auto`，跟隨伺服器核心的語言（`nukkit.yml` 的 `settings.language`）：繁體中文（`cht`）用 `zh_TW`，沒有對應語言檔時用英文。要固定語言就直接填 `en_US` 或 `zh_TW`。
+
+### 修改文字
 
 | 檔案（在插件資料夾內） | 用途 |
 |---|---|
@@ -98,6 +101,7 @@ Put the jar into the server's `plugins/` folder and restart. No other plugin is 
 | `language` | Message language |
 | `performance` | Smaller per-tick time while the server is behind (low TPS) |
 | `editing` | Block limit of one edit, number of concurrent jobs |
+| `selection` | Reach of `//hpos1` and `//hpos2` |
 | `history` | Undo steps per player, limit of records kept in memory |
 | `clipboard`, `clipboard.streaming` | Copy and paste limits, paged storage, reserved disk space, per-tick work |
 | `stack`, `smooth`, `surface` | Limits and per-tick work of each tool |

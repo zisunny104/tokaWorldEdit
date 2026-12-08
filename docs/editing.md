@@ -13,6 +13,17 @@
 | 數字 ID | `1` |
 | ID 或名稱加附加值 | `5:2` |
 
+### 混合與條件寫法
+
+| 寫法 | 用在 | 意義 |
+|---|---|---|
+| `50%stone,30%andesite,20%gravel` | 填入的方塊 | 依比例隨機混合；不寫比例時每種權重 1 |
+| `oak_stairs:*`（目標） | `//replace` 的新方塊 | 沿用被換掉方塊的附加值，保留樓梯、半磚的方向 |
+| `stone,dirt` | `//replace` 的原方塊、`//count` | 任一種符合 |
+| `wool:*` | `//replace` 的原方塊、`//count` | 任何附加值 |
+
+沒寫 `:*` 時，附加值必須完全相同（光源方塊例外，指定它就包含所有亮度）。新方塊沒有對應狀態的格子保持原樣，並告知數量。
+
 可用的方塊以伺服器核心支援的為準。不支援的方塊會被拒絕，不會用其他方塊代替。不確定名稱時，用[查詢工具](terrain.md#查詢工具)點一下方塊。
 
 ## 選區
@@ -21,9 +32,11 @@
 
 調整選區的指令只改變選區，不會動到任何方塊。
 
+`//hpos1`、`//hpos2` 以準心看著的方塊為角落，距離有上限。編輯指令要求選區在你目前的世界。
+
 | 項目 | 說明 |
 |---|---|
-| 方向 | `north`、`south`、`east`、`west`、`up`、`down`；省略時採用視線的主要方向 |
+| 方向 | `north`、`south`、`east`、`west`、`up`、`down`，可只打第一個字母；省略時採用視線的主要方向 |
 | `//contract` 的方向 | 是收縮前進的方向。`//contract 2 up` 是把底面往上收 |
 | `-h`、`-v` | `//outset`、`//inset` 只做水平或只做垂直 |
 | 拒絕條件 | 會讓選區消失或超出世界高度 |
@@ -36,7 +49,9 @@
 
 - `//copy` 記住選區與你的相對位置，`//paste` 依相同的相對位置貼在你身邊。
 - 複製包含空氣，可以重複貼上。複製失敗時保留原本的剪貼簿。
-- `//cut` 只清空選區，要保留內容請先 `//copy`。
+- `//cut` 先複製到剪貼簿（取代原本的內容），再清空選區。
+- `//paste -s` 貼上後把選區設為貼上的範圍。
+- `//move` 移動後原位置變空氣；`-a` 不搬空氣，經過處的方塊保留；`-s` 讓選區跟著移動。
 - `//rotate` 轉動的是**選區內的方塊**（以你為中心），不是剪貼簿。有方向的方塊會一起轉；非直角時朝向取最接近的直角。
 
 ### 保留哪些內容
@@ -54,11 +69,16 @@
 
 - 每位玩家保留的步數有上限，新的編輯會清除可重做的紀錄。
 - 編輯中途失敗或被取消時，已經改到的部分仍可復原。
+- `//undo 3`、`//redo 3` 一次處理多步，步數不足時做到沒有為止。
+- `//clearhistory` 丟掉自己的紀錄，`//clearclipboard` 清空剪貼簿。有工作在進行時不能清。
 - 紀錄只在伺服器這次執行期間有效，重啟或重新載入插件後不能再復原。
 
 ## Schematic 檔案
 
 - 存在插件資料夾，副檔名 `.schem`。
+- 同名檔案要加 `-f` 才會覆蓋。`//schem list`、`info`、`delete` 用來查看與刪除；刪除後無法復原。
+- Tab 清單只列出小寫名稱，含大寫的名稱要自己輸入。
+- 單一檔案的方塊上限是 `clipboard.max-blocks`，比剪貼簿的上限小。
 - 名稱可用各國文字、數字、`_`、`-`，中間可以有點號；不能包含路徑。
 - 貼上時以你所在的方塊為最低角落，檔案中的空氣不覆蓋世界。
 - 這是本插件自己的格式（壓縮 NBT），**不是** Sponge 或 FAWE 的 `.schem`。
@@ -67,7 +87,7 @@
 ## 工作排隊
 
 - 大型編輯進行中會定期回報階段、數量與已花時間。
-- 上一個工作還在跑時，新的編輯指令會排隊，並沿用下指令當下的選區。
+- 上一個工作還在跑時，新的指令會排隊，並沿用下指令當下的選區、站的位置與面向。
 - `//schedule` 可延後 `set`、`walls`、`replace`、`cut`、`smooth`、`naturalize`。
 - `//cancel` 取消排隊與排程，並要求目前工作停止。
 - 離線或切換世界也會取消。
@@ -89,6 +109,17 @@ The full command table is on the [home page](../README.md#commands); this page c
 | Numeric ID | `1` |
 | ID or name with data value | `5:2` |
 
+### Mixes and masks
+
+| Form | Used for | Meaning |
+|---|---|---|
+| `50%stone,30%andesite,20%gravel` | Blocks to place | Random mix by weight; without a number each weighs 1 |
+| `oak_stairs:*` (target) | New block of `//replace` | Keeps the data of the replaced block, so stairs and slabs keep facing |
+| `stone,dirt` | Old block of `//replace`, `//count` | Any of them |
+| `wool:*` | Old block of `//replace`, `//count` | Any data value |
+
+Without `:*` the data value must be equal (light blocks excepted: naming them covers every brightness). Cells whose state the new block lacks are left alone and counted.
+
 The server core decides which blocks exist. Unsupported blocks are rejected, never substituted. If unsure of a name, inspect the block with the [query tool](terrain.md#query-tool).
 
 ## Selections
@@ -97,9 +128,11 @@ A selection is a box between two corners, marked by an outline only you can see.
 
 Resizing commands change the selection only, never the world.
 
+`//hpos1` and `//hpos2` take the block in your crosshair, up to a maximum distance. Editing commands require the selection to be in your current world.
+
 | Item | Meaning |
 |---|---|
-| Directions | `north`, `south`, `east`, `west`, `up`, `down`; without one, your main viewing direction |
+| Directions | `north`, `south`, `east`, `west`, `up`, `down`, or their first letter; without one, your main viewing direction |
 | `//contract` direction | The way the shrinking face moves. `//contract 2 up` raises the bottom face |
 | `-h`, `-v` | `//outset` and `//inset` horizontally or vertically only |
 | Rejected | Changes that empty the selection or leave the world height |
@@ -112,7 +145,9 @@ Centred on you; no selection needed. Circles and rings are one block thick. The 
 
 - `//copy` remembers where the selection is relative to you; `//paste` uses the same offset.
 - Copies include air and can be pasted repeatedly. A failed copy keeps the previous clipboard.
-- `//cut` only empties the selection; `//copy` first to keep the content.
+- `//cut` copies to the clipboard (replacing its content), then empties the selection.
+- `//paste -s` selects the pasted area.
+- `//move` leaves air behind; `-a` does not carry air, so blocks it passes over stay; `-s` moves the selection too.
 - `//rotate` turns **the selected blocks** around you, not the clipboard. Directional blocks turn too; off right angles, facing snaps to the nearest quarter turn.
 
 ### What is kept
@@ -130,11 +165,16 @@ Double chests are paired again when both halves are included.
 
 - Each player keeps a limited number of steps. A new edit discards what could be redone.
 - An edit that fails or is cancelled half way can still be undone.
+- `//undo 3` and `//redo 3` do several steps, stopping when none are left.
+- `//clearhistory` drops your history and `//clearclipboard` empties the clipboard, not while work is running.
 - History lasts for the current server run only; it is gone after a restart or plugin reload.
 
 ## Schematic files
 
 - Stored in the plugin folder with the `.schem` extension.
+- Overwriting needs `-f`. `//schem list`, `info` and `delete` inspect and remove files; deleting cannot be undone.
+- Tab lists lower-case names only; type names with capitals yourself.
+- A file holds at most `clipboard.max-blocks`, less than the clipboard limit.
 - Names may use letters of any language, digits, `_`, `-` and inner dots. Paths are rejected.
 - Pasting puts the lowest corner at your block; air in the file leaves the world as is.
 - This is the plugin's own compressed NBT format, **not** Sponge or FAWE `.schem`.
@@ -143,7 +183,7 @@ Double chests are paired again when both halves are included.
 ## Job queue
 
 - Large edits report their stage, counts and elapsed time while running.
-- If your previous job is still running, a new edit is queued with the selection you had when you typed it.
+- If your previous job is still running, a new command is queued with the selection, position and facing you had when you typed it.
 - `//schedule` can delay `set`, `walls`, `replace`, `cut`, `smooth` and `naturalize`.
 - `//cancel` drops queued and scheduled work and asks the current job to stop.
 - Leaving the server or changing worlds cancels too.

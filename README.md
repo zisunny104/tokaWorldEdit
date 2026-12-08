@@ -46,12 +46,15 @@ Nukkit 伺服器的方塊編輯插件：選取一塊範圍，然後填滿、替�
 
 | 指令 | 別名 | 作用 |
 |---|---|---|
-| `//help [頁碼]` | | 列出可用指令 |
+| `//help [頁碼\|指令]` | | 列出可用指令，或查單一指令 |
 | `//wand` | | 取得選取斧 |
 | `//pos1` | `//1` | 以目前位置為第一點 |
 | `//pos2` | `//2` | 以目前位置為第二點 |
+| `//hpos1` `//hpos2` | | 以看著的方塊為第一、二點 |
 | `//desel` | `//deselect` `//sel` `//;` | 清除選區 |
 | `//size [-c]` | | 選區資訊；`-c` 看剪貼簿 |
+| `//count <方塊>` | | 清點選區內的指定方塊 |
+| `//distr` | | 列出選區內的方塊組成 |
 | `//expand <數量> [反向數量] [方向]` | | 擴張選區 |
 | `//expand vert` | | 擴張到完整高度 |
 | `//contract <數量> [反向數量] [方向]` | | 收縮選區 |
@@ -66,7 +69,9 @@ Nukkit 伺服器的方塊編輯插件：選取一塊範圍，然後填滿、替�
 | `//set <方塊>` | | 填滿選區 |
 | `//replace <原方塊> <新方塊>` | | 替換符合的方塊 |
 | `//walls <方塊>` | `//wall` | 建四周的牆 |
-| `//cut` | | 清空選區（不複製） |
+| `//faces <方塊>` | `//outline` | 建選區的六個面 |
+| `//cut` | | 複製到剪貼簿後清空選區 |
+| `//move <格數> [方向] [-a] [-s]` | | 移動選區內的方塊 |
 | `//stack <次數> [方向] [-a]` | | 重複排列選區 |
 | `//cyl <方塊> <半徑>` | | 實心圓 |
 | `//hcyl <方塊> <半徑>` | | 空心圓環 |
@@ -78,12 +83,17 @@ Nukkit 伺服器的方塊編輯插件：選取一塊範圍，然後填滿、替�
 | 指令 | 別名 | 作用 |
 |---|---|---|
 | `//copy` | | 複製選區 |
-| `//paste [-a]` | | 貼上；`-a` 略過空氣 |
+| `//paste [-a\|-s\|-as]` | | 貼上；`-a` 略過空氣，`-s` 選取貼上的範圍 |
 | `//rotate y <角度>` | | 旋轉選區內的方塊 |
-| `//undo` | | 復原 |
-| `//redo` | | 重做 |
-| `//schem save <名稱>` | `//schematic` | 把選區存檔 |
+| `//undo [步數]` | | 復原 |
+| `//redo [步數]` | | 重做 |
+| `//clearclipboard` | | 清除自己的剪貼簿 |
+| `//clearhistory` | | 清除自己的復原紀錄 |
+| `//schem save <名稱> [-f]` | `//schematic` | 把選區存檔；`-f` 覆蓋同名檔 |
 | `//schem paste <名稱>` | `//schematic` | 貼上檔案 |
+| `//schem list [頁碼]` | `//schematic` | 列出檔案 |
+| `//schem info <名稱>` | `//schematic` | 查看尺寸與內容量 |
+| `//schem delete <名稱>` | `//schematic` | 刪除檔案 |
 
 ### 地形與查詢
 
@@ -167,12 +177,15 @@ The plugin is compiled against the Lumi API. Forks differ, so test on a copy of 
 
 | Command | Aliases | Effect |
 |---|---|---|
-| `//help [page]` | | List available commands |
+| `//help [page\|command]` | | List commands, or describe one |
 | `//wand` | | Get the selection axe |
 | `//pos1` | `//1` | Corner 1 at your position |
 | `//pos2` | `//2` | Corner 2 at your position |
+| `//hpos1` `//hpos2` | | Corner 1 or 2 at the block you look at |
 | `//desel` | `//deselect` `//sel` `//;` | Clear the selection |
 | `//size [-c]` | | Selection info; `-c` for the clipboard |
+| `//count <block>` | | Count a block in the selection |
+| `//distr` | | List what the selection is made of |
 | `//expand <amount> [reverse-amount] [direction]` | | Grow the selection |
 | `//expand vert` | | Grow to full height |
 | `//contract <amount> [reverse-amount] [direction]` | | Shrink the selection |
@@ -187,7 +200,9 @@ The plugin is compiled against the Lumi API. Forks differ, so test on a copy of 
 | `//set <block>` | | Fill the selection |
 | `//replace <from> <to>` | | Replace matching blocks |
 | `//walls <block>` | `//wall` | Build the surrounding walls |
-| `//cut` | | Empty the selection (no copy) |
+| `//faces <block>` | `//outline` | Walls, floor and ceiling |
+| `//cut` | | Copy to the clipboard, then empty |
+| `//move <count> [direction] [-a] [-s]` | | Move the selected blocks |
 | `//stack <count> [direction] [-a]` | | Repeat the selection |
 | `//cyl <block> <radius>` | | Filled circle |
 | `//hcyl <block> <radius>` | | Ring |
@@ -199,12 +214,17 @@ The plugin is compiled against the Lumi API. Forks differ, so test on a copy of 
 | Command | Aliases | Effect |
 |---|---|---|
 | `//copy` | | Copy the selection |
-| `//paste [-a]` | | Paste; `-a` skips air |
+| `//paste [-a\|-s\|-as]` | | Paste; `-a` skips air, `-s` selects the pasted area |
 | `//rotate y <degrees>` | | Rotate the selected blocks |
-| `//undo` | | Undo |
-| `//redo` | | Redo |
-| `//schem save <name>` | `//schematic` | Save the selection to a file |
+| `//undo [steps]` | | Undo |
+| `//redo [steps]` | | Redo |
+| `//clearclipboard` | | Empty your clipboard |
+| `//clearhistory` | | Forget your undo history |
+| `//schem save <name> [-f]` | `//schematic` | Save the selection; `-f` overwrites |
 | `//schem paste <name>` | `//schematic` | Paste a file |
+| `//schem list [page]` | `//schematic` | List files |
+| `//schem info <name>` | `//schematic` | Size and content of a file |
+| `//schem delete <name>` | `//schematic` | Delete a file |
 
 ### Terrain and inspection
 
