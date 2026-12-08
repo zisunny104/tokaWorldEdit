@@ -108,6 +108,17 @@ public final class StreamingClipboard implements AutoCloseable {
     }
 
     CompletableFuture<Integer> rotate(EditSession owner,Level level,SelectionBounds bounds,int cx,int cz,int degrees,int limit){
+        return transform(owner,level,bounds,false,limit,(source,moves)->new Rotation(owner,level,source,moves,cx,cz,degrees,0,0,0));
+    }
+
+    /** Moves the cells by an offset; with {@code carryAir} the air among them overwrites what it lands on. */
+    CompletableFuture<Integer> move(EditSession owner,Level level,SelectionBounds bounds,int dx,int dy,int dz,boolean carryAir,int limit){
+        return transform(owner,level,bounds,carryAir,limit,(source,moves)->new Rotation(owner,level,source,moves,0,0,0,dx,dy,dz));
+    }
+
+    /** Captures the selection, clears it and writes it back elsewhere as one undo step. */
+    private CompletableFuture<Integer> transform(EditSession owner,Level level,SelectionBounds bounds,boolean carryAir,int limit,
+            java.util.function.BiFunction<BlockBuffer,BlockBuffer,Rotation> job){
         long scans;
         try{scans=bounds.volume().longValueExact();}catch(ArithmeticException error){throw new IllegalArgumentException(Messages.text("editing.limit",bounds.volume(),limit));}
         validateEdit(level,bounds,scans,limit);
@@ -116,7 +127,7 @@ public final class StreamingClipboard implements AutoCloseable {
             Vector3 point=scanPoint(bounds,index);
             var block=level.getBlock(point);
             int extra = BlockLayers.capture(level, point, palette);
-            if(block.getId()==0 && extra < 0)return null;
+            if(!carryAir && block.getId()==0 && extra < 0)return null;
             var tag=BlockEntities.capture(level,point,block);
             return new PagedClipboard.Cell(point.getFloorX(),point.getFloorY(),point.getFloorZ(),palette.captureWorld(block),tag,
                     validPair(level,tag,peer->contains(bounds,peer)), extra);
@@ -125,7 +136,7 @@ public final class StreamingClipboard implements AutoCloseable {
             .thenCompose(count->{
                 if(count==0)return CompletableFuture.completedFuture(0);
                 if((long)count*2>limit)throw new IllegalArgumentException(Messages.text("editing.limit",(long)count*2,limit));
-                return enqueue(new Rotation(owner,level,source,moves,cx,cz,degrees),true)
+                return enqueue(job.apply(source,moves),true)
                     .thenCompose(ignored->paste(owner,new Position(0,0,0,level),moves,false,true,true,null)).thenApply(ignored->count);
             }).whenComplete((count,error)->{release(moves);release(source);}));
     }
@@ -383,23 +394,23 @@ public final class StreamingClipboard implements AutoCloseable {
     }
 
     private final class Rotation extends Job {
-        final BlockBuffer source,output;final int cx,cz,total,air,turns;
+        final BlockBuffer source,output;final int cx,cz,total,air,turns,dx,dy,dz;
         final double sin,cos;
         final List<PagedClipboard.Cell> buffer=new ArrayList<>();
         final Map<Integer, Integer> rotatedStates = new HashMap<>();
         BlockRotation rotation;
         List<PagedClipboard.Cell> page;int cursor,seen,pass;boolean eof,finishing;
         SelectionBounds affected;
-        Rotation(EditSession owner,Level level,BlockBuffer source,BlockBuffer output,int cx,int cz,int degrees){
-            super(owner,level);this.source=source;this.output=output;this.cx=cx;this.cz=cz;total=source.paged.count;
+        Rotation(EditSession owner,Level level,BlockBuffer source,BlockBuffer output,int cx,int cz,int degrees,int dx,int dy,int dz){
+            super(owner,level);this.source=source;this.output=output;this.cx=cx;this.cz=cz;this.dx=dx;this.dy=dy;this.dz=dz;total=source.paged.count;
             double radians=Math.toRadians(degrees);sin=Math.sin(radians);cos=Math.cos(radians);
             turns = Math.floorMod((int) Math.round(degrees / 90.0), 4);
             air=source.paged.palette.capture(new cn.nukkit.block.BlockAir());writer=newWriter();
         }
         Vector3 rotated(int x,int y,int z){
-            long dx=(long)x-cx,dz=(long)z-cz;
-            return new Vector3(Math.toIntExact((long)cx+Math.round(dx*cos-dz*sin)),y,
-                    Math.toIntExact((long)cz+Math.round(dx*sin+dz*cos)));
+            long fromX=(long)x-cx,fromZ=(long)z-cz;
+            return new Vector3(Math.toIntExact((long)cx+Math.round(fromX*cos-fromZ*sin)+dx),Math.addExact(y,dy),
+                    Math.toIntExact((long)cz+Math.round(fromX*sin+fromZ*cos)+dz));
         }
         @Override void step(long deadline)throws Exception{
             if(!ready() || finishing)return;

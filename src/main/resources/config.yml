@@ -10,6 +10,9 @@ editing:
   max-blocks: 50000000 # Planning scans; rotation also checks clear + destination records
   max-jobs: 4 # All tracked editing commands, including classic operations
 
+selection:
+  target-distance: 120 # How far //hpos1 and //hpos2 look; the core may cap it at 120
+
 history:
   max-steps: 10 # Per player, shared by paged and classic recovery
   max-memory-blocks: 100000 # Global inactive classic history; active records remain pinned

@@ -1,5 +1,6 @@
 package dev.toka.worldedit.schematic;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Arrays;
 import java.nio.file.StandardCopyOption;
@@ -70,6 +71,17 @@ public class SchematicStore {
     public boolean exists(String name) throws IOException { return file(name).isFile(); }
 
     public boolean delete(String name) throws IOException { return Files.deleteIfExists(file(name).toPath()); }
+
+    public record Info(int width, int height, int length, long blocks, int blockEntities, long bytes, Instant saved) { }
+
+    /** {@code blocks} leaves air out. */
+    public Info info(String name) throws IOException {
+        Schematic schematic = load(name);
+        Path file = file(name).toPath();
+        return new Info(schematic.width(), schematic.height(), schematic.length(),
+                Arrays.stream(schematic.blocks()).filter(id -> id != 0).count(), schematic.blockEntities().size(),
+                Files.size(file), Files.getLastModifiedTime(file).toInstant());
+    }
 
     /** Names of the saved files, sorted. */
     public List<String> names() {

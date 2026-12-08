@@ -29,6 +29,21 @@ public final class EditApi {
                 plugin.getConfig().getInt("clipboard.max-blocks", 100000), batch(plugin), plugin.getWorldTasks()::schedule);
     }
 
+    public record Replayed(int steps, int blocks) { }
+
+    /** Up to {@code times} steps, one after another; stops when none are left. */
+    public static CompletableFuture<Replayed> replay(EditSession owner, boolean redo, int times) {
+        CompletableFuture<Replayed> done = CompletableFuture.completedFuture(new Replayed(0, 0));
+        for (int step = 0; step < times; step++) {
+            done = done.thenCompose(before -> {
+                owner.getWorkProgress().checkCancellation();
+                if ((redo ? owner.redoSteps : owner.undoSteps).isEmpty()) return CompletableFuture.completedFuture(before);
+                return replay(owner, redo).thenApply(blocks -> new Replayed(before.steps() + 1, before.blocks() + blocks));
+            });
+        }
+        return done;
+    }
+
     /** Reverts the latest step, or re-applies the latest reverted one. */
     public static CompletableFuture<Integer> replay(EditSession owner, boolean redo) {
         Main plugin = Main.get();

@@ -1,5 +1,8 @@
 package dev.toka.worldedit.command;
 
+import dev.toka.worldedit.preview.Previews;
+import dev.toka.worldedit.engine.SelectionBounds;
+import cn.nukkit.command.data.CommandParamType;
 import cn.nukkit.Player;
 import cn.nukkit.command.data.CommandParameter;
 import cn.nukkit.level.Position;
@@ -17,7 +20,8 @@ public final class ClipboardCommand extends EditCommand {
 
         CommandParameter[] parameters() {
             return switch (this) {
-                case PASTE -> new CommandParameter[]{choice("ignoreAir", true, "-a")};
+                case PASTE -> new CommandParameter[]{choice("flags", true, "-a", "-s", "-as")};
+                case UNDO, REDO -> new CommandParameter[]{CommandParameter.newType("steps", true, CommandParamType.INT)};
                 case ROTATE -> new CommandParameter[]{choice("axis", false, "y"), number("degrees")};
                 default -> new CommandParameter[0];
             };
@@ -43,7 +47,7 @@ public final class ClipboardCommand extends EditCommand {
             case COPY -> copy(player, session);
             case PASTE -> paste(player, session, args);
             case ROTATE -> rotate(player, session, args);
-            case UNDO, REDO -> replay(player, session);
+            case UNDO, REDO -> replay(player, session, args);
         }
     }
 
@@ -53,16 +57,22 @@ public final class ClipboardCommand extends EditCommand {
         var selection = session.getSelection();
         report(player, session, EditApi.copy(session, selection.getFirst(), selection.getSecond(),
                 session.stance().at(), copied), count -> {
-            BlockBuffer previous = session.clipboard;
-            session.clipboard = copied;
-            var engine = Main.get().getStreamingClipboard();
-            if (engine != null) engine.release(previous);
+            keep(session, copied);
             player.sendMessage(Messages.chat("clipboard.copied", count));
         });
     }
 
+    /** Makes the buffer the session's clipboard and frees the one it replaces. */
+    static void keep(EditSession session, BlockBuffer copied) {
+        BlockBuffer previous = session.clipboard;
+        session.clipboard = copied;
+        var engine = Main.get().getStreamingClipboard();
+        if (engine != null) engine.release(previous);
+    }
+
     private void paste(Player player, EditSession session, String[] args) {
-        if (args.length == 1 && !args[0].equals("-a")) {
+        String flags = args.length == 0 ? "" : args[0];
+        if (!flags.matches("|-a|-s|-as|-sa")) {
             player.sendMessage(Messages.chat("command.usage", syntax()));
             return;
         }
@@ -71,8 +81,16 @@ public final class ClipboardCommand extends EditCommand {
             return;
         }
         Position here = session.stance().at();
-        report(player, session, EditApi.paste(session, here, session.clipboard, args.length == 1),
-                count -> player.sendMessage(Messages.chat("clipboard.pasted", count)));
+        SelectionBounds target = flags.contains("s") ? SelectionCommand.clipboard(session) : null;
+        report(player, session, EditApi.paste(session, here, session.clipboard, flags.contains("a")), count -> {
+            player.sendMessage(Messages.chat("clipboard.pasted", count));
+            if (target == null) return;
+            var selection = session.getSelection();
+            int x = here.getFloorX(), y = here.getFloorY(), z = here.getFloorZ();
+            selection.setFirst(new Position(target.minX() + x, target.minY() + y, target.minZ() + z, here.level));
+            selection.setSecond(new Position(target.maxX() + x, target.maxY() + y, target.maxZ() + z, here.level));
+            Previews.selection(player, selection);
+        });
     }
 
     private void rotate(Player player, EditSession session, String[] args) {
@@ -90,13 +108,21 @@ public final class ClipboardCommand extends EditCommand {
                 count -> player.sendMessage(Messages.chat("clipboard.rotated", count, turn)));
     }
 
-    private void replay(Player player, EditSession session) {
+    private void replay(Player player, EditSession session, String[] args) {
         boolean redo = kind == Kind.REDO;
+        int times = args.length == 0 ? 1 : Integer.parseInt(args[0]);
+        if (times < 1) {
+            player.sendMessage(Messages.chat("command.usage", syntax()));
+            return;
+        }
         if ((redo ? session.redoSteps : session.undoSteps).isEmpty()) {
             player.sendMessage(Messages.chat(redo ? "redo.empty" : "undo.empty"));
             return;
         }
-        report(player, session, EditApi.replay(session, redo),
-                count -> player.sendMessage(Messages.chat(redo ? "redo.done" : "undo.done", count)));
+        track(session, EditApi.replay(session, redo, times)).whenComplete((done, error) -> {
+            if (error != null) player.sendMessage(Messages.chat("command.failed", "/" + getName(), Messages.reason(error)));
+            else if (times == 1) player.sendMessage(Messages.chat(redo ? "redo.done" : "undo.done", done.blocks()));
+            else player.sendMessage(Messages.chat(redo ? "redo.done-steps" : "undo.done-steps", done.steps(), done.blocks()));
+        });
     }
 }

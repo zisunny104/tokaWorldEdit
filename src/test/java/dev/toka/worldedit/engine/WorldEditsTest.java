@@ -151,6 +151,90 @@ class WorldEditsTest {
         assertEquals(7,finish(edits.geometry(owner,at(0,70,0),1,new BlockStone(),true,false)));assertEquals(7,finish(engine.undo(owner,0)));
         assertEquals(6,finish(edits.geometry(owner,at(0,70,0),1,new BlockStone(),true,true)));assertEquals(0,id(0,0));
     }
+    @Test void facesCoverEveryOuterCellOnce()throws Exception{
+        int[][] sizes={{1,1,1},{2,5,2},{5,1,5},{5,5,5},{3,2,4},{1,4,6}};
+        for(int[] size:sizes){
+            world.clear();
+            int expected=size[0]*size[1]*size[2]-Math.max(0,size[0]-2)*Math.max(0,size[1]-2)*Math.max(0,size[2]-2);
+            assertEquals(expected,finish(edits.faces(owner,at(0,70,0),at(size[0]-1,70+size[1]-1,size[2]-1),BlockPattern.of(new BlockStone()))),Arrays.toString(size));
+            assertEquals(expected,world.values().stream().filter(block->block.getId()==1).count(),Arrays.toString(size));
+        }
+    }
+    @Test void movingOverItselfCarriesAirAndIsOneUndoStep()throws Exception{
+        world.put("0,70,0",new BlockStone());world.put("2,70,0",new BlockDirt());world.put("3,70,0",new BlockGlass());
+        finish(edits.move(owner,at(0,70,0),at(2,70,0),1,0,0,false));
+        assertEquals(0,id(0,0));assertEquals(1,id(1,0));assertEquals(0,id(2,0));assertEquals(3,id(3,0));
+        assertEquals(1,owner.undoSteps.size());finish(engine.undo(owner,0));
+        assertEquals(1,id(0,0));assertEquals(0,id(1,0));assertEquals(3,id(2,0));assertEquals(20,id(3,0));
+    }
+    @Test void movingWithoutAirKeepsWhatItPassesOver()throws Exception{
+        world.put("0,70,0",new BlockStone());world.put("4,70,0",new BlockGlass());
+        finish(edits.move(owner,at(0,70,0),at(1,70,0),3,0,0,true));
+        assertEquals(0,id(0,0));assertEquals(1,id(3,0));assertEquals(20,id(4,0));
+        assertThrows(Exception.class,()->finish(edits.move(owner,at(3,70,0),at(3,70,0),0,400,0,true)));
+        assertEquals(1,id(3,0));
+    }
+    @Test void mixedPatternsStayInsideTheirBlocksAndUndo()throws Exception{
+        var pattern=BlockPattern.parse("50%stone,50%dirt");
+        assertEquals(200,finish(edits.set(owner,at(0,70,0),at(199,70,0),pattern)));
+        long stone=world.values().stream().filter(block->block.getId()==1).count();
+        assertTrue(stone>50 && stone<150,"stone="+stone);
+        assertEquals(200,world.values().stream().filter(block->block.getId()==1 || block.getId()==3).count());
+        finish(engine.undo(owner,0));assertEquals(0,id(0,0));
+        for(String bad:new String[]{"","stone,","0%stone","nothing_here","stone:*,dirt"})
+            assertThrows(IllegalArgumentException.class,()->BlockPattern.parse(bad),bad);
+    }
+    @Test void masksTakeListsAndAnyData()throws Exception{
+        world.put("0,70,0",new BlockDirt(1));world.put("1,70,0",new BlockDirt());world.put("2,70,0",new BlockStone());world.put("3,70,0",new BlockGlass());
+        assertEquals(3,finish(edits.replace(owner,at(0,70,0),at(3,70,0),BlockMask.parse("3:*,stone"),BlockPattern.of(new BlockGlass()),new int[1])));
+        for(int x=0;x<4;x++)assertEquals(20,id(x,0));
+    }
+    @Test void countingChangesNothingAndOrdersByAmount()throws Exception{
+        world.put("0,70,0",new BlockStone());world.put("1,70,0",new BlockStone());world.put("2,70,0",new BlockDirt());
+        var work=BlockCount.start(owner,at(0,70,0),at(3,70,0),100,2,block->true,ticks::add);
+        while(!work.isDone())ticks.remove().run();
+        var totals=work.join();
+        assertEquals(1,totals.get(0).block().getId());assertEquals(2,totals.get(0).count());
+        assertEquals(4,totals.stream().mapToInt(BlockCount.Total::count).sum());
+        assertEquals(1,totals.stream().filter(total->total.block().getId()==3).findFirst().orElseThrow().count());
+        assertEquals(0,writes);
+    }
+    @Test void cutKeepsTheContentInTheClipboardAndSeveralStepsUndoTogether()throws Exception{
+        var plugin=mock(dev.toka.worldedit.Main.class);var config=mock(cn.nukkit.utils.Config.class);
+        when(config.getBoolean(anyString(),anyBoolean())).thenAnswer(call->call.getArgument(1));
+        when(config.getInt(anyString(),anyInt())).thenAnswer(call->call.getArgument(1));
+        when(plugin.getConfig()).thenReturn(config);when(plugin.getStreamingClipboard()).thenReturn(engine);when(plugin.getWorldEdits()).thenReturn(edits);
+        Player player=mock(Player.class);when(player.getLevel()).thenReturn(level);
+        var session=new EditSession(player);
+        session.getSelection().setFirst(at(0,70,0));session.getSelection().setSecond(at(1,70,0));
+        world.put("0,70,0",new BlockStone());world.put("1,70,0",new BlockDirt());
+        try(var singleton=mockStatic(dev.toka.worldedit.Main.class)){
+            singleton.when(dev.toka.worldedit.Main::get).thenReturn(plugin);
+            new dev.toka.worldedit.command.BlockCommand(dev.toka.worldedit.command.BlockCommand.Kind.CUT).run(player,session,new String[0]);
+            drain(()->session.undoSteps.size()==1 && id(1,0)==0);
+            assertEquals(0,id(0,0));assertEquals(2,session.clipboard.size());
+            finish(edits.set(session,at(0,70,0),at(1,70,0),new BlockGlass()));
+            var replayed=EditApi.replay(session,false,5);
+            drain(replayed::isDone);
+            assertEquals(2,replayed.join().steps());assertEquals(4,replayed.join().blocks());
+            assertEquals(1,id(0,0));assertEquals(3,id(1,0));
+        }
+    }
+    private void drain(java.util.function.BooleanSupplier done)throws Exception{
+        long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(20);
+        while(!done.getAsBoolean() || !ticks.isEmpty()){
+            assertTrue(System.nanoTime()<deadline);Runnable task=ticks.poll();
+            if(task!=null)task.run();Thread.sleep(1);
+        }
+    }
+    @Test void clearingHistoryForgetsOnlyThatOwner()throws Exception{
+        var other=new EditSession(mock(Player.class),owner.getUndoHistory());
+        finish(edits.set(owner,at(0,70,0),at(0,70,0),new BlockStone()));
+        finish(edits.set(owner,at(1,70,0),at(1,70,0),new BlockStone()));
+        finish(edits.set(other,at(2,70,0),at(2,70,0),new BlockStone()));
+        assertEquals(2,owner.getUndoHistory().clear(owner));
+        assertTrue(owner.undoSteps.isEmpty());assertEquals(1,other.undoSteps.size());
+    }
     @Test void rotationCapturesAllSourcesBeforeClearingOverlapsAndRestoresOutsideDestination()throws Exception{
         world.put("1,70,0",new BlockStone());world.put("0,70,1",new BlockDirt());world.put("-1,70,0",new BlockGlass());
         Selection selected=new Selection();selected.setFirst(at(0,70,0));selected.setSecond(at(1,70,1));

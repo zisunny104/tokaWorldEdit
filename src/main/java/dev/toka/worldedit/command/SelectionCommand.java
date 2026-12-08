@@ -63,7 +63,7 @@ public final class SelectionCommand extends EditCommand {
             default -> throw new IllegalArgumentException(Messages.text("error.direction",name));
         };
     }
-    private static SelectionBounds clipboard(EditSession data){
+    static SelectionBounds clipboard(EditSession data){
         if(data.clipboard==null || data.clipboard.isEmpty())throw new IllegalArgumentException(Messages.text("selection.empty-clipboard"));
         if(data.clipboard.pagedBounds()!=null)return data.clipboard.pagedBounds();
         int minX=Integer.MAX_VALUE,minY=Integer.MAX_VALUE,minZ=Integer.MAX_VALUE,maxX=Integer.MIN_VALUE,maxY=Integer.MIN_VALUE,maxZ=Integer.MIN_VALUE;

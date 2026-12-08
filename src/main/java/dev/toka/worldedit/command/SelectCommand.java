@@ -1,5 +1,7 @@
 package dev.toka.worldedit.command;
 
+import dev.toka.worldedit.Main;
+import cn.nukkit.level.Position;
 import cn.nukkit.Player;
 import cn.nukkit.item.Item;
 import dev.toka.worldedit.WandListener;
@@ -11,7 +13,7 @@ import java.util.Locale;
 /** Picking and clearing the selection by command. */
 public final class SelectCommand extends EditCommand {
     public enum Action {
-        POS1("/pos1", "/1"), POS2("/pos2", "/2"), DESEL("/desel", "/;", "/sel", "/deselect"), WAND("/wand");
+        POS1("/pos1", "/1"), POS2("/pos2", "/2"), DESEL("/desel", "/;", "/sel", "/deselect"), WAND("/wand"), HPOS1("/hpos1"), HPOS2("/hpos2");
 
         final String name;
         final String[] aliases;
@@ -37,6 +39,21 @@ public final class SelectCommand extends EditCommand {
                 Previews.selection(player, selection);
                 player.sendMessage(Messages.chat(action == Action.POS1 ? "select.first" : "select.second",
                         player.getFloorX(), player.getFloorY(), player.getFloorZ()));
+            }
+            case HPOS1, HPOS2 -> {
+                var plugin = Main.get();
+                int reach = plugin == null ? 120 : plugin.getConfig().getInt("selection.target-distance", 120);
+                var target = player.getTargetBlock(reach);
+                if (target == null || target.getId() == 0) {
+                    player.sendMessage(Messages.chat("select.no-target"));
+                    return;
+                }
+                var corner = new Position(target.getFloorX(), target.getFloorY(), target.getFloorZ(), player.getLevel());
+                if (action == Action.HPOS1) selection.setFirst(corner);
+                else selection.setSecond(corner);
+                Previews.selection(player, selection);
+                player.sendMessage(Messages.chat(action == Action.HPOS1 ? "select.first" : "select.second",
+                        corner.getFloorX(), corner.getFloorY(), corner.getFloorZ()));
             }
             case DESEL -> {
                 selection.clear();

@@ -1,7 +1,7 @@
 package dev.toka.worldedit.engine;
 
 import dev.toka.worldedit.session.Selection;
-import cn.nukkit.block.*;
+import cn.nukkit.block.Block;
 import cn.nukkit.level.*;
 import cn.nukkit.math.Vector3;
 import dev.toka.worldedit.session.EditSession;
@@ -18,17 +18,25 @@ public final class WorldEdits {
         if(bounds.volume().compareTo(java.math.BigInteger.valueOf(limit))>0)throw new IllegalArgumentException(Messages.text("editing.limit",bounds.volume(),limit));
         return bounds.volume().longValueExact();
     }
-    private CompletableFuture<Integer> paint(EditSession owner,Level level,SelectionBounds bounds,long scans,IntFunction<Vector3> points,Predicate<Vector3> filter,Block value){
-        Block pattern=value.clone();
+    private CompletableFuture<Integer> paint(EditSession owner,Level level,SelectionBounds bounds,long scans,IntFunction<Vector3> points,Predicate<Vector3> filter,BlockPattern pattern){
+        return paint(owner,level,bounds,scans,points,filter,pattern,new int[1]);
+    }
+    /** {@code skipped[0]} counts cells whose data the new block does not have. */
+    private CompletableFuture<Integer> paint(EditSession owner,Level level,SelectionBounds bounds,long scans,IntFunction<Vector3> points,Predicate<Vector3> filter,BlockPattern pattern,int[] skipped){
         return engine.edit(owner==null?new EditSession(null):owner,level,bounds,scans,limit,new StreamingClipboard.Planner(){
-            int state=-1;
+            final java.util.Map<Long,Integer> states=new java.util.HashMap<>();
             @Override public PagedClipboard.Cell cell(int index,PagedClipboard.Palette palette){
                 Vector3 point=points.apply(index);if(!filter.test(point))return null;
-                if(state<0)state=palette.capture(pattern);
-                return new PagedClipboard.Cell(point.getFloorX(),point.getFloorY(),point.getFloorZ(),state,null,false,BlockLayers.EMPTY);
+                int x=point.getFloorX(),y=point.getFloorY(),z=point.getFloorZ();
+                Block block=pattern.pick(x,y,z,pattern.keepsData()?level.getBlock(point):null);
+                if(block==null){skipped[0]++;return null;}
+                int state=states.computeIfAbsent((long)block.getId()<<32|block.getDamage(),key->palette.capture(block.clone()));
+                return new PagedClipboard.Cell(x,y,z,state,null,false,BlockLayers.EMPTY);
             }
         },owner!=null);
     }
+    /** Refuses a selection over editing.max-blocks before any other work is started on it. */
+    public void requireWithinLimit(Position first,Position second){count(SelectionBounds.of(first,second));}
     static Vector3 scanChunkPoint(SelectionBounds bounds, int index) {
         long height = bounds.height();
         long stripeSize = height * bounds.length();
@@ -47,23 +55,42 @@ public final class WorldEdits {
     }
 
     public CompletableFuture<Integer> set(EditSession owner,Position first,Position second,Block value){
+        return set(owner,first,second,BlockPattern.of(value));
+    }
+    public CompletableFuture<Integer> set(EditSession owner,Position first,Position second,BlockPattern pattern){
         var bounds=SelectionBounds.of(first,second);
-        return paint(owner,first.level,bounds,count(bounds),index->scanChunkPoint(bounds,index),point->true,value);
+        return paint(owner,first.level,bounds,count(bounds),index->scanChunkPoint(bounds,index),point->true,pattern);
     }
     public CompletableFuture<Integer> replace(EditSession owner,Position first,Position second,Block from,Block to){
+        return replace(owner,first,second,from==null?null:BlockMask.of(from),BlockPattern.of(to),new int[1]);
+    }
+    /** A null mask replaces everything. */
+    public CompletableFuture<Integer> replace(EditSession owner,Position first,Position second,BlockMask from,BlockPattern to,int[] skipped){
         var bounds=SelectionBounds.of(first,second);Level level=first.level;
-        int id=from==null?-1:from.getId(),meta=from==null?0:from.getDamage();
-        return paint(owner,level,bounds,count(bounds),index->scanChunkPoint(bounds,index),point->{
-            Block actual=level.getBlock(point);
-            // A light block's data is its brightness, so naming the block matches every level.
-            return id<0 || actual.getId()==id && (actual.getDamage()==meta || actual instanceof BlockLightBlock);
-        },to);
+        return paint(owner,level,bounds,count(bounds),index->scanChunkPoint(bounds,index),
+                point->from==null || from.matches(level.getBlock(point)),to,skipped);
     }
     public CompletableFuture<Integer> walls(EditSession owner,Position first,Position second,Block value){
+        return box(owner,first,second,BlockPattern.of(value),false);
+    }
+    public CompletableFuture<Integer> walls(EditSession owner,Position first,Position second,BlockPattern pattern){
+        return box(owner,first,second,pattern,false);
+    }
+    /** Walls, floor and ceiling. */
+    public CompletableFuture<Integer> faces(EditSession owner,Position first,Position second,BlockPattern pattern){
+        return box(owner,first,second,pattern,true);
+    }
+    private CompletableFuture<Integer> box(EditSession owner,Position first,Position second,BlockPattern pattern,boolean lids){
         var bounds=SelectionBounds.of(first,second);long w=bounds.width(),l=bounds.length();
         long perimeter=w==1?l:l==1?w:2*w+2*l-4;
-        long scans=Math.multiplyExact(perimeter,bounds.height());
+        long sides=Math.multiplyExact(perimeter,bounds.height());
+        long interior=lids?Math.max(0,w-2)*Math.max(0,l-2):0;
+        long scans=Math.addExact(sides,interior*(bounds.height()>1?2:1));
         return paint(owner,first.level,bounds,scans,index->{
+            if(index>=sides){
+                long lid=index-sides,cell=lid%interior;
+                return new Vector3(bounds.minX()+1+cell%(w-2),lid<interior?bounds.minY():bounds.maxY(),bounds.minZ()+1+cell/(w-2));
+            }
             long offset=index%perimeter;int y=Math.toIntExact(bounds.minY()+index/perimeter),x,z;
             if(w==1){x=bounds.minX();z=Math.toIntExact(bounds.minZ()+offset);}
             else if(l==1){x=Math.toIntExact(bounds.minX()+offset);z=bounds.minZ();}
@@ -72,9 +99,17 @@ public final class WorldEdits {
             else if((offset-=w)<l-2){x=bounds.minX();z=Math.toIntExact(bounds.minZ()+1+offset);}
             else{x=bounds.maxX();z=Math.toIntExact(bounds.minZ()+1+offset-(l-2));}
             return new Vector3(x,y,z);
-        },point->true,value);
+        },point->true,pattern);
+    }
+    /** Moves the selected blocks; the cells they leave become air. */
+    public CompletableFuture<Integer> move(EditSession owner,Position first,Position second,int dx,int dy,int dz,boolean skipAir){
+        var bounds=SelectionBounds.of(first,second);
+        return engine.move(owner,first.level,bounds,dx,dy,dz,!skipAir,limit);
     }
     public CompletableFuture<Integer> geometry(EditSession owner,Position center,int radius,Block value,boolean sphere,boolean hollow){
+        return geometry(owner,center,radius,BlockPattern.of(value),sphere,hollow);
+    }
+    public CompletableFuture<Integer> geometry(EditSession owner,Position center,int radius,BlockPattern pattern,boolean sphere,boolean hollow){
         if(radius<1)throw new IllegalArgumentException("Radius must be positive");
         int x=center.getFloorX(),y=center.getFloorY(),z=center.getFloorZ();
         var bounds=new SelectionBounds(Math.subtractExact(x,radius),sphere?Math.subtractExact(y,radius):y,Math.subtractExact(z,radius),
@@ -84,7 +119,7 @@ public final class WorldEdits {
             long dx=(long)point.getFloorX()-x,dy=(long)point.getFloorY()-y,dz=(long)point.getFloorZ()-z;
             long squared=dx*dx+dy*dy+dz*dz;
             return squared<=outer && (!hollow || squared>inner);
-        },value);
+        },pattern);
     }
     public CompletableFuture<Integer> rotate(EditSession owner,Position center,Selection selection,int degrees){
         var bounds=SelectionBounds.of(selection.getFirst(),selection.getSecond());

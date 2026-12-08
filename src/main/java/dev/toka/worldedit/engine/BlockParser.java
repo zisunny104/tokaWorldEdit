@@ -74,6 +74,9 @@ public class BlockParser {
         return null;
     }
 
+    /** The block with this data, or null when the core has no such state. */
+    static Block withData(int id, int data) { return checkedBlock(id, data); }
+
     private static Block checkedBlock(int id, int data) {
         if (id < 0) return null;
         try {

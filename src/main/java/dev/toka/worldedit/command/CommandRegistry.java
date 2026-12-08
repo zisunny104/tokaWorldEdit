@@ -16,6 +16,9 @@ public final class CommandRegistry {
         for (var kind : ClipboardCommand.Kind.values()) commands.add(new ClipboardCommand(kind));
         for (var kind : SelectionCommand.Kind.values()) commands.add(new SelectionCommand(kind));
         for (var mode : WorkCommand.Mode.values()) commands.add(new WorkCommand(mode));
+        for (var kind : QueryCommand.Kind.values()) commands.add(new QueryCommand(kind));
+        for (var kind : ClearCommand.Kind.values()) commands.add(new ClearCommand(kind));
+        commands.add(new MoveCommand());
         commands.addAll(List.of(new ToolCommand(), new StackCommand(), new SmoothCommand(), new GreenCommand(),
                 new NaturalizeCommand(), new SchematicCommand(schematics), new ScheduleCommand()));
         commands.forEach(command -> command.setUsage(command.syntax()));

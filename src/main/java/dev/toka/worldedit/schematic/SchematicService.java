@@ -39,6 +39,14 @@ public class SchematicService {
 
     public boolean exists(String name) throws IOException { return store.exists(name); }
 
+    /** Read in the background. */
+    public CompletableFuture<SchematicStore.Info> info(String name) {
+        return WorldTasks.track(CompletableFuture.supplyAsync(() -> {
+            try { return store.info(name); }
+            catch (IOException e) { throw new CompletionException(e); }
+        }));
+    }
+
     public boolean delete(String name) throws IOException { return store.delete(name); }
 
     public List<String> names() { return store.names(); }

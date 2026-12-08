@@ -1,5 +1,7 @@
 package dev.toka.worldedit.command;
 
+import java.time.format.DateTimeFormatter;
+import java.time.ZoneId;
 import cn.nukkit.Player;
 import cn.nukkit.command.data.CommandEnum;
 import cn.nukkit.command.data.CommandParamType;
@@ -15,7 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** //schem save|paste|delete|list */
+/** //schem save|paste|delete|info|list */
 public final class SchematicCommand extends EditCommand {
     private static final int PER_PAGE = 10;
     private final SchematicService schematics;
@@ -29,7 +31,7 @@ public final class SchematicCommand extends EditCommand {
     }
 
     @Override
-    public String syntax() { return "//schem save <name> [-f] | paste <name> | delete <name> | list [page]"; }
+    public String syntax() { return "//schem save <name> [-f] | paste|info|delete <name> | list [page]"; }
 
     @Override
     protected boolean queued(String[] args) {
@@ -45,10 +47,10 @@ public final class SchematicCommand extends EditCommand {
         if (names.equals(suggested)) return false;
         suggested = names;
         Map<String, CommandParameter[]> overloads = new HashMap<>();
-        overloads.put("default", new CommandParameter[]{choice("action", false, "save", "paste", "delete", "list"),
+        overloads.put("default", new CommandParameter[]{choice("action", false, "save", "paste", "delete", "list", "info"),
                 CommandParameter.newType("name", true, CommandParamType.STRING), choice("overwrite", true, "-f")});
         if (!names.isEmpty()) {
-            overloads.put("saved", new CommandParameter[]{choice("action", false, "paste", "delete"),
+            overloads.put("saved", new CommandParameter[]{choice("action", false, "paste", "delete", "info"),
                     CommandParameter.newEnum("name", new CommandEnum("tokaWeSchematics", names.toArray(String[]::new)))});
         }
         commandParameters = overloads;
@@ -69,7 +71,7 @@ public final class SchematicCommand extends EditCommand {
             return;
         }
         boolean force = action.equals("save") && args.length == 3 && args[2].equals("-f");
-        boolean known = action.equals("save") || action.equals("paste") || action.equals("delete");
+        boolean known = action.equals("save") || action.equals("paste") || action.equals("delete") || action.equals("info");
         if (!known || args.length != (force ? 3 : 2)) {
             player.sendMessage(Messages.chat("command.usage", syntax()));
             return;
@@ -86,6 +88,8 @@ public final class SchematicCommand extends EditCommand {
                 schematics.delete(name);
                 refresh();
                 player.sendMessage(Messages.chat("schematic.deleted", name));
+            } else if (action.equals("info")) {
+                info(player, name);
             } else {
                 paste(player, session, name);
             }
@@ -114,6 +118,15 @@ public final class SchematicCommand extends EditCommand {
             if (error == null) player.sendMessage(Messages.chat("schematic.pasted", name, placed));
             else failed(player, name, error);
         });
+    }
+
+    private void info(Player player, String name) {
+        schematics.info(name).whenComplete((info, error) -> Main.get().getWorldTasks().schedule(() -> {
+            if (error != null) failed(player, name, error);
+            else player.sendMessage(Messages.chat("schematic.info", name, info.width(), info.height(), info.length(),
+                    info.blocks(), info.blockEntities(), (info.bytes() + 1023) / 1024,
+                    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.systemDefault()).format(info.saved())));
+        }));
     }
 
     private void list(Player player, int page) {

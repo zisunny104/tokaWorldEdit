@@ -38,6 +38,14 @@ public final class UndoHistory implements AutoCloseable {
         completed(owner);
     }
 
+    /** Forgets the owner's finished steps and returns how many there were. */
+    public int clear(EditSession owner){
+        sweep();
+        int removed=0;
+        for(Entry entry:List.copyOf(entries))if(entry.owner==owner && !pinned.contains(entry.data)){remove(entry);removed++;}
+        return removed;
+    }
+
     private void add(EditSession owner, BlockBuffer data, boolean redo) {
         if(closed)throw new IllegalStateException("Undo history is closed");
         sweep();(redo ? owner.redoSteps : owner.undoSteps).add(data);entries.add(new Entry(owner,data));pinned.add(data);trim(data);
