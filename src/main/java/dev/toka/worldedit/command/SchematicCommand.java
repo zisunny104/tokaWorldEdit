@@ -107,7 +107,8 @@ public final class SchematicCommand extends EditCommand {
     }
 
     private void paste(Player player, EditSession session, String name) {
-        Position here = new Position(player.getFloorX(), player.getFloorY(), player.getFloorZ(), player.getLevel());
+        Position at = session.stance().at();
+        Position here = new Position(at.getFloorX(), at.getFloorY(), at.getFloorZ(), at.level);
         player.sendMessage(Messages.chat("schematic.loading"));
         track(session, schematics.load(session, here, name)).whenComplete((placed, error) -> {
             if (error == null) player.sendMessage(Messages.chat("schematic.pasted", name, placed));

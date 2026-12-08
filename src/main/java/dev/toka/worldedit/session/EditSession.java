@@ -1,5 +1,7 @@
 package dev.toka.worldedit.session;
 
+import cn.nukkit.math.Vector3;
+import cn.nukkit.level.Position;
 import cn.nukkit.Player;
 import dev.toka.worldedit.engine.BlockBuffer;
 import dev.toka.worldedit.engine.ToolBindings;
@@ -16,6 +18,8 @@ public class EditSession {
     private final WorkProgress workProgress = new WorkProgress();
     private final UndoHistory undoHistory;
     public BlockBuffer clipboard;
+    /** Set while a queued command runs: where its owner stood when typing it. */
+    private Stance queuedStance;
     public final ArrayList<BlockBuffer> undoSteps = new ArrayList<>();
     public final ArrayList<BlockBuffer> redoSteps = new ArrayList<>();
 
@@ -26,6 +30,21 @@ public class EditSession {
     public EditSession(Player player, UndoHistory undoHistory) {
         this.player = player;
         this.undoHistory = undoHistory;
+    }
+
+    public record Stance(Position at, Vector3 look) { }
+
+    /** Where position-dependent commands act from: the player now, or as they were when the command was queued. */
+    public Stance stance() {
+        if (queuedStance != null) return queuedStance;
+        return new Stance(new Position(player.x, player.y, player.z, player.getLevel()), player.getDirectionVector());
+    }
+
+    public void withStance(Stance stance, Runnable action) {
+        Stance previous = queuedStance;
+        queuedStance = stance;
+        try { action.run(); }
+        finally { queuedStance = previous; }
     }
 
     /** Players reconnect with a new object; the session stays. */

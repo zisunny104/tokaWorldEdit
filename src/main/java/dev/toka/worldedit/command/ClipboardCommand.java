@@ -3,7 +3,6 @@ package dev.toka.worldedit.command;
 import cn.nukkit.Player;
 import cn.nukkit.command.data.CommandParameter;
 import cn.nukkit.level.Position;
-import cn.nukkit.math.Vector3;
 import dev.toka.worldedit.Main;
 import dev.toka.worldedit.engine.BlockBuffer;
 import dev.toka.worldedit.engine.EditApi;
@@ -53,7 +52,7 @@ public final class ClipboardCommand extends EditCommand {
         BlockBuffer copied = new BlockBuffer();
         var selection = session.getSelection();
         report(player, session, EditApi.copy(session, selection.getFirst(), selection.getSecond(),
-                new Vector3(player.x, player.y, player.z), copied), count -> {
+                session.stance().at(), copied), count -> {
             BlockBuffer previous = session.clipboard;
             session.clipboard = copied;
             var engine = Main.get().getStreamingClipboard();
@@ -71,7 +70,7 @@ public final class ClipboardCommand extends EditCommand {
             player.sendMessage(Messages.chat("clipboard.empty"));
             return;
         }
-        Position here = new Position(player.x, player.y, player.z, player.getLevel());
+        Position here = session.stance().at();
         report(player, session, EditApi.paste(session, here, session.clipboard, args.length == 1),
                 count -> player.sendMessage(Messages.chat("clipboard.pasted", count)));
     }
@@ -85,7 +84,7 @@ public final class ClipboardCommand extends EditCommand {
             return;
         }
         if (!requireSelection(player, session)) return;
-        Position center = new Position(player.x, player.y, player.z, player.getLevel());
+        Position center = session.stance().at();
         int turn = degrees % 360;
         report(player, session, Main.get().getWorldEdits().rotate(session, center, session.getSelection(), turn),
                 count -> player.sendMessage(Messages.chat("clipboard.rotated", count, turn)));

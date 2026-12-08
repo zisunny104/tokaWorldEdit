@@ -16,7 +16,7 @@ public final class SmoothCommand extends EditCommand {
         commandParameters.put("default",new CommandParameter[]{CommandParameter.newType("iterations",true,CommandParamType.INT)});
     }
     @Override public void run(Player player,EditSession data,String[] args){
-        if(!data.hasSelection()){player.sendMessage(Messages.chat("selection.required"));return;}
+        if(!requireSelection(player,data))return;
         UUID id=player.getUniqueId();
         if(busy.contains(id)){player.sendMessage(Messages.chat("smooth.busy"));return;}
         try {

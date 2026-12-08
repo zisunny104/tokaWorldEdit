@@ -96,7 +96,7 @@ public final class BlockCommand extends EditCommand {
         }
         boolean sphere = kind == Kind.SPHERE || kind == Kind.HSPHERE;
         boolean hollow = kind == Kind.HCYL || kind == Kind.HSPHERE;
-        report(player, session, Main.get().getWorldEdits().geometry(session, player.getPosition(), radius, block, sphere, hollow),
+        report(player, session, Main.get().getWorldEdits().geometry(session, session.stance().at(), radius, block, sphere, hollow),
                 done(player));
     }
 

@@ -55,7 +55,8 @@ public final class WorldEdits {
         int id=from==null?-1:from.getId(),meta=from==null?0:from.getDamage();
         return paint(owner,level,bounds,count(bounds),index->scanChunkPoint(bounds,index),point->{
             Block actual=level.getBlock(point);
-            return actual instanceof BlockLightBlock || id<0 || actual.getId()==id && actual.getDamage()==meta;
+            // A light block's data is its brightness, so naming the block matches every level.
+            return id<0 || actual.getId()==id && (actual.getDamage()==meta || actual instanceof BlockLightBlock);
         },to);
     }
     public CompletableFuture<Integer> walls(EditSession owner,Position first,Position second,Block value){

@@ -29,7 +29,7 @@ public final class GreenCommand extends SurfaceCommand {
         return new Arguments(radius,height,coarse);
     }
     @Override SurfaceOperation operation(Player player,EditSession data,String[] args,Main plugin){
-        var center=player.getPosition();var level=center.getLevel();
+        var center=data.stance().at();var level=center.getLevel();
         var a=parse(args,plugin.getConfig().getDouble("surface.default-radius",10),Math.toIntExact((long)level.getMaxBlockY()-level.getMinBlockY()+1));
         return SurfaceOperation.green(data,center,a.radius(),a.height(),a.coarse(),plugin.getConfig().getInt("surface.max-radius",128),
             plugin.getConfig().getInt("surface.max-blocks",100000),plugin.getConfig().getInt("surface.max-checks",1000000),

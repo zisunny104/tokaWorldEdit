@@ -14,9 +14,7 @@ abstract class SurfaceCommand extends EditCommand {
     SurfaceCommand(String name,String kind,boolean selectionRequired){super(name,Messages.text(kind+".description"));this.kind=kind;this.selectionRequired=selectionRequired;}
     abstract SurfaceOperation operation(Player player,EditSession data,String[] args,Main plugin);
     @Override public final void run(Player player,EditSession data,String[] args){
-        if(selectionRequired && !data.hasSelection()){
-            player.sendMessage(Messages.chat("selection.required"));return;
-        }
+        if(selectionRequired && !requireSelection(player,data))return;
         UUID id=player.getUniqueId();
         if(busy.contains(id)){player.sendMessage(Messages.chat("surface.busy"));return;}
         try{

@@ -47,8 +47,17 @@ public final class SelectCommand extends EditCommand {
                 Item axe = Item.get(271);
                 axe.setCustomName(WandListener.WAND_NAME);
                 session.getTools().restoreWand(axe);
-                player.getInventory().setItemInHand(axe);
-                player.getInventory().sendHeldItem(player);
+                var inventory = player.getInventory();
+                if (inventory.getItemInHand().getId() == Item.AIR) {
+                    inventory.setItemInHand(axe);
+                    inventory.sendHeldItem(player);
+                } else if (inventory.canAddItem(axe)) {
+                    inventory.addItem(axe);
+                    player.sendMessage(Messages.chat("select.wand-stored"));
+                } else {
+                    player.sendMessage(Messages.chat("select.wand-full"));
+                    return;
+                }
                 player.sendMessage(Messages.chat("select.wand-given"));
             }
         }

@@ -99,11 +99,12 @@ public abstract class EditCommand extends Command {
         Position first = detached(selection.getFirst()), second = detached(selection.getSecond());
         Level world = player.getLevel();
         String[] saved = args.clone();
+        EditSession.Stance stance = session.stance();
         String label = "/" + getName() + (args.length == 0 ? "" : " " + String.join(" ", args));
         long id = Main.get().getWorkTracker().enqueue(session, label,
                 () -> player.isOnline() && player.hasPermission("we.command") && player.getLevel() == world && loaded(world)
                         && (first == null || loaded(first.level)) && (second == null || loaded(second.level)),
-                () -> withSelection(selection, first, second, () -> start(player, session, saved)));
+                () -> session.withStance(stance, () -> withSelection(selection, first, second, () -> start(player, session, saved))));
         player.sendMessage(Messages.chat("work.queued-command", id, label));
     }
 
@@ -125,8 +126,14 @@ public abstract class EditCommand extends Command {
 
     /** Tells the player and returns false when a corner is missing. */
     protected static boolean requireSelection(Player player, EditSession session) {
-        if (session.hasSelection()) return true;
-        player.sendMessage(Messages.chat("selection.required"));
+        if (!session.hasSelection()) {
+            player.sendMessage(Messages.chat("selection.required"));
+            return false;
+        }
+        Selection selection = session.getSelection();
+        Level world = player.getLevel();
+        if (selection.getFirst().level == world && selection.getSecond().level == world) return true;
+        player.sendMessage(Messages.chat("selection.other-world"));
         return false;
     }
 

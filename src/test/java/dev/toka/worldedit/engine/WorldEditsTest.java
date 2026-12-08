@@ -128,11 +128,16 @@ class WorldEditsTest {
         assertEquals(3,finish(work));for(int x=0;x<=2;x++)assertEquals(1,id(x,0));
         assertEquals(3,finish(engine.undo(owner,0)));assertEquals(0,id(0,0));assertEquals(3,id(1,0));assertEquals(0,id(2,0));
     }
-    @Test void replaceHonorsMetadataAndLightBlockException()throws Exception{
+    @Test void replacingLightBlocksMatchesEveryBrightness()throws Exception{
+        world.put("0,70,0",new BlockLightBlock(7));world.put("1,70,0",new BlockDirt());
+        assertEquals(1,finish(edits.replace(owner,at(0,70,0),at(1,70,0),new BlockLightBlock(),new BlockStone())));
+        assertEquals(1,id(0,0));assertEquals(3,id(1,0));
+    }
+    @Test void replaceHonorsMetadataAndLeavesOtherBlocksAlone()throws Exception{
         world.put("0,70,0",new BlockDirt(1));world.put("1,70,0",new BlockDirt());world.put("2,70,0",new BlockLightBlock());
-        assertEquals(2,finish(edits.replace(owner,at(0,70,0),at(2,70,0),new BlockDirt(1),new BlockStone())));
-        assertEquals(1,id(0,0));assertEquals(3,id(1,0));assertEquals(1,id(2,0));
-        assertEquals(2,finish(engine.undo(owner,0)));assertEquals(1,world.get("0,70,0").getDamage());assertInstanceOf(BlockLightBlock.class,world.get("2,70,0"));
+        assertEquals(1,finish(edits.replace(owner,at(0,70,0),at(2,70,0),new BlockDirt(1),new BlockStone())));
+        assertEquals(1,id(0,0));assertEquals(3,id(1,0));assertInstanceOf(BlockLightBlock.class,world.get("2,70,0"));
+        assertEquals(1,finish(engine.undo(owner,0)));assertEquals(1,world.get("0,70,0").getDamage());assertInstanceOf(BlockLightBlock.class,world.get("2,70,0"));
     }
     @Test void wallsAvoidDuplicateCornersAndHandleThinSelections()throws Exception{
         assertEquals(16,finish(edits.walls(owner,at(0,70,0),at(2,71,2),new BlockStone())));assertEquals(0,id(1,1));

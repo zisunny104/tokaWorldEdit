@@ -45,16 +45,13 @@ public class StackCommand extends EditCommand {
             p.sendMessage(Messages.chat("stack.usage"));
             return;
         }
-        if (!data.hasSelection()) {
-            p.sendMessage(Messages.chat("selection.required"));
-            return;
-        }
+        if (!requireSelection(p, data)) return;
         String key = p.getName().toLowerCase(Locale.ROOT);
         if (busy.contains(key)) { p.sendMessage(Messages.chat("stack.busy")); return; }
         try {
             Arguments parsed = parse(args);
             int count = parsed.count();
-            int[] direction = direction(parsed.direction(), p.getDirectionVector());
+            int[] direction = direction(parsed.direction(), data.stance().look());
             Main plugin = Main.get();
             StackOperation operation = new StackOperation(data, data.getSelection().getFirst(),
                 data.getSelection().getSecond(), count, direction[0], direction[1], direction[2],
