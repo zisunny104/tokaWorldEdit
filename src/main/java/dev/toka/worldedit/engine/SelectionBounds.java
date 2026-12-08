@@ -1,5 +1,6 @@
 package dev.toka.worldedit.engine;
 
+import dev.toka.worldedit.i18n.Messages;
 import dev.toka.worldedit.session.Selection;
 import cn.nukkit.level.Position;
 import java.math.BigInteger;
@@ -7,10 +8,10 @@ import java.math.BigInteger;
 /** Inclusive cuboid bounds; all calculations finish before either selection point is changed. */
 public record SelectionBounds(int minX,int minY,int minZ,int maxX,int maxY,int maxZ) {
     public SelectionBounds {
-        if(minX>maxX || minY>maxY || minZ>maxZ)throw new IllegalArgumentException("Selection would be empty or inverted");
+        if(minX>maxX || minY>maxY || minZ>maxZ)throw new IllegalArgumentException(Messages.text("error.empty-selection"));
     }
     public static SelectionBounds of(Position a,Position b){
-        if(a==null || b==null || a.level==null || a.level!=b.level)throw new IllegalArgumentException("Select two positions in the same world");
+        if(a==null || b==null || a.level==null || a.level!=b.level)throw new IllegalArgumentException(Messages.text("error.same-world"));
         return new SelectionBounds(Math.min(a.getFloorX(),b.getFloorX()),Math.min(a.getFloorY(),b.getFloorY()),Math.min(a.getFloorZ(),b.getFloorZ()),
             Math.max(a.getFloorX(),b.getFloorX()),Math.max(a.getFloorY(),b.getFloorY()),Math.max(a.getFloorZ(),b.getFloorZ()));
     }

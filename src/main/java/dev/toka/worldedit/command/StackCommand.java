@@ -18,40 +18,23 @@ public class StackCommand extends EditCommand {
         this.commandParameters.clear();
         this.commandParameters.put("default", new cn.nukkit.command.data.CommandParameter[]{
             cn.nukkit.command.data.CommandParameter.newType("count", cn.nukkit.command.data.CommandParamType.INT),
-            cn.nukkit.command.data.CommandParameter.newEnum("direction", true,
-                new String[]{"north", "south", "east", "west", "up", "down"}),
-            cn.nukkit.command.data.CommandParameter.newEnum("ignoreAir", true, new String[]{"-a"})
+            choice("direction", true, "north", "south", "east", "west", "up", "down"),
+            choice("ignoreAir", true, "-a")
         });
         this.commandParameters.put("ignore-air", new cn.nukkit.command.data.CommandParameter[]{
             cn.nukkit.command.data.CommandParameter.newType("count", cn.nukkit.command.data.CommandParamType.INT),
-            cn.nukkit.command.data.CommandParameter.newEnum("ignoreAir", new String[]{"-a"})
+            choice("ignoreAir", false, "-a")
         });
     }
 
-    public static int[] direction(String name, Vector3 look) {
-        if (name == null) {
-            double x = Math.abs(look.x), y = Math.abs(look.y), z = Math.abs(look.z);
-            if (y > x && y > z) return new int[]{0, look.y < 0 ? -1 : 1, 0};
-            if (x > z) return new int[]{look.x < 0 ? -1 : 1, 0, 0};
-            return new int[]{0, 0, look.z < 0 ? -1 : 1};
-        }
-        return switch (name.toLowerCase(Locale.ROOT)) {
-            case "north", "n" -> new int[]{0, 0, -1};
-            case "south", "s" -> new int[]{0, 0, 1};
-            case "east", "e" -> new int[]{1, 0, 0};
-            case "west", "w" -> new int[]{-1, 0, 0};
-            case "up", "u" -> new int[]{0, 1, 0};
-            case "down", "d" -> new int[]{0, -1, 0};
-            default -> throw new IllegalArgumentException("Unknown direction: " + name);
-        };
-    }
+    public static int[] direction(String name, Vector3 look) { return SelectionCommand.direction(name, look); }
 
     public record Arguments(int count, String direction, boolean skipAir) { }
     public static Arguments parse(String[] args) {
-        if(args.length < 1 || args.length > 3) throw new IllegalArgumentException("Invalid stack arguments");
+        if(args.length < 1 || args.length > 3) throw new IllegalArgumentException(Messages.text("command.usage", "//stack <count> [direction] [-a]"));
         boolean skipAir = args[args.length-1].equals("-a");
         int positional = args.length - (skipAir ? 1 : 0);
-        if(positional < 1 || positional > 2) throw new IllegalArgumentException("Invalid stack arguments");
+        if(positional < 1 || positional > 2) throw new IllegalArgumentException(Messages.text("command.usage", "//stack <count> [direction] [-a]"));
         String direction = positional == 2 ? args[1] : null;
         direction(direction,new Vector3()); // Reject unknown flags/directions before starting work.
         return new Arguments(Integer.parseInt(args[0]),direction,skipAir);
@@ -82,9 +65,9 @@ public class StackCommand extends EditCommand {
             track(data, operation.start()).whenComplete((changed, error) -> {
                 busy.remove(key);
                 if (error == null) p.sendMessage(Messages.chat("stack.done", changed));
-                else p.sendMessage(Messages.chat("stack.failed", error.getMessage()));
+                else p.sendMessage(Messages.chat("stack.failed", Messages.reason(error)));
             });
-        } catch (RuntimeException e) { p.sendMessage(Messages.chat("stack.cannot", e.getMessage())); }
+        } catch (RuntimeException e) { p.sendMessage(Messages.chat("stack.cannot", Messages.reason(e))); }
     }
 }
 

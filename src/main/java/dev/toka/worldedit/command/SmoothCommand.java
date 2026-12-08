@@ -20,7 +20,7 @@ public final class SmoothCommand extends EditCommand {
         UUID id=player.getUniqueId();
         if(busy.contains(id)){player.sendMessage(Messages.chat("smooth.busy"));return;}
         try {
-            if(args.length>1)throw new IllegalArgumentException("Usage: //smooth [iterations]");
+            if(args.length>1)throw new IllegalArgumentException(Messages.text("command.usage","//smooth [iterations]"));
             int iterations=args.length==0?1:Integer.parseInt(args[0]);
             Main plugin=Main.get();
             List<Integer> configured=plugin.getConfig().getIntegerList("smooth.terrain-ids");
@@ -33,8 +33,8 @@ public final class SmoothCommand extends EditCommand {
             busy.add(id);
             track(data, work.start()).whenComplete((count,error)->{
                 busy.remove(id);
-                player.sendMessage(error==null?Messages.chat("smooth.success",count):Messages.chat("smooth.failed",error.getMessage()));
+                player.sendMessage(error==null?Messages.chat("smooth.success",count):Messages.chat("smooth.failed",Messages.reason(error)));
             });
-        }catch(RuntimeException e){player.sendMessage(Messages.chat("smooth.failed",e.getMessage()));}
+        }catch(RuntimeException e){player.sendMessage(Messages.chat("smooth.failed",Messages.reason(e)));}
     }
 }

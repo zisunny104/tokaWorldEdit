@@ -1,5 +1,6 @@
 package dev.toka.worldedit.engine;
 
+import dev.toka.worldedit.i18n.Messages;
 import cn.nukkit.block.*;
 import cn.nukkit.level.Level;
 import cn.nukkit.level.Position;
@@ -30,7 +31,7 @@ public final class SurfaceOperation implements Runnable {
         this.columns=Math.multiplyExact(width,length);
         long checks=(long)columns*((long)maxY-minY+1+(green || maxY==level.getMaxBlockY()?0:1));
         if(checks>maxChecks || minY<level.getMinBlockY() || maxY>level.getMaxBlockY())
-            throw new IllegalArgumentException("Surface scan exceeds configured checks or world height");
+            throw new IllegalArgumentException(Messages.text("error.surface-scan"));
         this.player=player;this.level=level;this.minX=minX;this.minY=minY;this.minZ=minZ;this.width=width;this.length=length;this.maxY=maxY;
         this.limit=limit;this.batch=batch;this.green=green;this.coarse=coarse;this.radiusSquared=radius*radius;
         this.centerX=centerX;this.centerZ=centerZ;this.schedule=schedule;
@@ -39,7 +40,7 @@ public final class SurfaceOperation implements Runnable {
     public static SurfaceOperation green(EditSession player,Position center,double radius,int height,boolean coarse,
             int maxRadius,int limit,int maxChecks,int batch,Consumer<Runnable> schedule){
         if(center.level==null || !Double.isFinite(radius) || radius<1 || radius>maxRadius || height<1)
-            throw new IllegalArgumentException("Invalid green radius or height");
+            throw new IllegalArgumentException(Messages.text("error.green-range"));
         int extent=(int)Math.ceil(radius),cx=center.getFloorX(),cz=center.getFloorZ();
         int minX=Math.toIntExact((long)cx-extent),minZ=Math.toIntExact((long)cz-extent);
         Math.toIntExact((long)cx+extent);Math.toIntExact((long)cz+extent);
@@ -51,7 +52,7 @@ public final class SurfaceOperation implements Runnable {
     }
 
     public static SurfaceOperation naturalize(EditSession player,Position first,Position second,int limit,int maxChecks,int batch,Consumer<Runnable> schedule){
-        if(first.level==null || first.level!=second.level)throw new IllegalArgumentException("Select positions in the same world");
+        if(first.level==null || first.level!=second.level)throw new IllegalArgumentException(Messages.text("error.same-world"));
         int minX=Math.min(first.getFloorX(),second.getFloorX()),minY=Math.min(first.getFloorY(),second.getFloorY()),minZ=Math.min(first.getFloorZ(),second.getFloorZ());
         int width=Math.toIntExact((long)Math.max(first.getFloorX(),second.getFloorX())-minX+1);
         int length=Math.toIntExact((long)Math.max(first.getFloorZ(),second.getFloorZ())-minZ+1);
@@ -68,7 +69,7 @@ public final class SurfaceOperation implements Runnable {
     private void add(Vector3 position,Block before,Block after){
         if (BlockLayers.occupied(level, position)) return;
         if(before.getId()==after.getId() && before.getDamage()==after.getDamage())return;
-        if(changes.blocks.size()>=limit)throw new IllegalArgumentException("Surface changes exceed configured block limit");
+        if(changes.blocks.size()>=limit)throw new IllegalArgumentException(Messages.text("error.block-limit", limit));
         after.setComponents(position.x-minX,position.y-minY,position.z-minZ);changes.blocks.add(after);
     }
 

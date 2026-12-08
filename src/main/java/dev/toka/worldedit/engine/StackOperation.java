@@ -1,5 +1,6 @@
 package dev.toka.worldedit.engine;
 
+import dev.toka.worldedit.i18n.Messages;
 import cn.nukkit.block.Block;
 import cn.nukkit.level.Level;
 import cn.nukkit.level.Position;
@@ -38,9 +39,9 @@ public final class StackOperation implements Runnable {
     public StackOperation(EditSession player, Position first, Position second, int count,
                           int dx, int dy, int dz, int maxBlocks, int batchSize, boolean skipAir, Consumer<Runnable> schedule) {
         this.skipAir = skipAir;
-        if (first.level == null || first.level != second.level) throw new IllegalArgumentException("Select two positions in the same world");
+        if (first.level == null || first.level != second.level) throw new IllegalArgumentException(Messages.text("error.same-world"));
         if (count < 1 || batchSize < 1 || Math.abs(dx) + Math.abs(dy) + Math.abs(dz) != 1)
-            throw new IllegalArgumentException("Invalid stack count or direction");
+            throw new IllegalArgumentException(Messages.text("error.stack-count"));
         this.player = player;
         this.level = first.level;
         this.schedule = schedule;
@@ -54,7 +55,7 @@ public final class StackOperation implements Runnable {
         height = Math.addExact(Math.subtractExact(Math.max(first.getFloorY(), second.getFloorY()), minY), 1);
         length = Math.addExact(Math.subtractExact(Math.max(first.getFloorZ(), second.getFloorZ()), minZ), 1);
         volume = Math.multiplyExact(Math.multiplyExact(width, height), length);
-        if ((long)volume * count > maxBlocks) throw new IllegalArgumentException("Stack exceeds block limit: " + maxBlocks);
+        if ((long)volume * count > maxBlocks) throw new IllegalArgumentException(Messages.text("error.block-limit", maxBlocks));
         // Validate every far edge before touching the world, including integer overflow.
         coordinate(minX, width, dx, count, width - 1);
         coordinate(minZ, length, dz, count, length - 1);
@@ -62,7 +63,7 @@ public final class StackOperation implements Runnable {
         int highY = coordinate(minY, height, dy, count, height - 1);
         if (Math.min(minY, lowY) < level.getMinBlockY() ||
                 Math.max(minY + height - 1, highY) > level.getMaxBlockY())
-            throw new IllegalArgumentException("Stack exceeds world height");
+            throw new IllegalArgumentException(Messages.text("error.world-height"));
     }
 
     private static int coordinate(int min, int size, int direction, int copy, int offset) {

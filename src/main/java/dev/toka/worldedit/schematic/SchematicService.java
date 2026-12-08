@@ -1,5 +1,7 @@
 package dev.toka.worldedit.schematic;
 
+import java.util.List;
+import dev.toka.worldedit.i18n.Messages;
 import cn.nukkit.block.Block;
 import cn.nukkit.level.Position;
 import cn.nukkit.nbt.tag.CompoundTag;
@@ -34,6 +36,12 @@ public class SchematicService {
         this.batch = batch;
         this.schedule = schedule;
     }
+
+    public boolean exists(String name) throws IOException { return store.exists(name); }
+
+    public boolean delete(String name) throws IOException { return store.delete(name); }
+
+    public List<String> names() { return store.names(); }
 
     public CompletableFuture<Void> save(EditSession session, String name) {
         try {
@@ -110,7 +118,7 @@ public class SchematicService {
                 var progress = session.getWorkProgress();
                 progress.checkCancellation();
                 int total = source.blocks().length;
-                if (batch < 1 || total > limit) throw new IllegalArgumentException("Schematic exceeds the block limit " + limit);
+                if (batch < 1 || total > limit) throw new IllegalArgumentException(Messages.text("error.block-limit", limit));
                 long deadline = TickBudget.deadline("clipboard.tick-millis");
                 int budget = batch;
                 progress.report("work.phase.prepare-schematic", next, total);
@@ -145,7 +153,7 @@ public class SchematicService {
     private static Block supported(int id, int meta) {
         Block block = Block.get(id, meta);
         if (block.getId() != id || block.getDamage() != meta || block.getClass().getSimpleName().equals("BlockUnknown"))
-            throw new IllegalArgumentException("This core does not support schematic block " + id + ":" + meta);
+            throw new IllegalArgumentException(Messages.text("error.schematic-block", id + ":" + meta));
         return block;
     }
 }

@@ -18,8 +18,8 @@ public final class ClipboardCommand extends EditCommand {
 
         CommandParameter[] parameters() {
             return switch (this) {
-                case PASTE -> new CommandParameter[]{CommandParameter.newEnum("ignoreAir", true, new String[]{"-a"})};
-                case ROTATE -> new CommandParameter[]{CommandParameter.newEnum("axis", new String[]{"y"}), number("degrees")};
+                case PASTE -> new CommandParameter[]{choice("ignoreAir", true, "-a")};
+                case ROTATE -> new CommandParameter[]{choice("axis", false, "y"), number("degrees")};
                 default -> new CommandParameter[0];
             };
         }
@@ -32,6 +32,10 @@ public final class ClipboardCommand extends EditCommand {
     public ClipboardCommand(Kind kind) {
         super("/" + kind.key(), Messages.text("clipboard." + kind.key() + ".description"), kind.parameters());
         this.kind = kind;
+        if (kind == Kind.ROTATE) {
+            commandParameters.put("quarters", new CommandParameter[]{choice("axis", false, "y"),
+                    choice("quarter", false, "90", "180", "270")});
+        }
     }
 
     @Override

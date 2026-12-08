@@ -67,12 +67,31 @@ class CommandRegistrationTest {
             if(command.getName().equals("/expand"))assertEquals(List.of("vert"),command.getCommandParameters("vertical")[0].enumData.getValues());
             if(command.getName().equals("/size"))assertEquals(List.of("-c"),args[0].enumData.getValues());
             if(command.getName().equals("/schem")) {
-                assertEquals(List.of("save","paste"),args[0].enumData.getValues());assertEquals(2,args.length);
+                assertEquals(List.of("save","paste","delete","list"),args[0].enumData.getValues());assertEquals(3,args.length);
             }
             Player denied=mock(Player.class);assertFalse(command.testPermissionSilent(denied));
             Player allowed=mock(Player.class);when(allowed.hasPermission("we.command")).thenReturn(true);
             assertTrue(command.testPermissionSilent(allowed));
         }
+    }
+    @Test void toolAcceptsItsTwoModes() {
+        var tool=CommandRegistry.create(mock(SchematicService.class)).stream().filter(c->c.getName().equals("tool")).findFirst().orElseThrow();
+        assertEquals(List.of("info","none"),tool.getCommandParameters("default")[0].enumData.getValues());
+        assertEquals("/tool <info|none>",tool.syntax());
+    }
+    @Test void everyEnumNameMeansOneListAndEveryValueIsLowerCase() {
+        var schematics=mock(SchematicService.class);when(schematics.names()).thenReturn(List.of("Upper","house","車站"));
+        Map<String,List<String>> seen=new HashMap<>();
+        for(var command:CommandRegistry.create(schematics))
+            for(var parameters:command.getCommandParameters().values())
+                for(var parameter:parameters) {
+                    if(parameter.enumData==null || parameter.enumData==cn.nukkit.command.data.CommandEnum.ENUM_BLOCK) continue;
+                    var values=parameter.enumData.getValues();
+                    for(var value:values) assertEquals(value.toLowerCase(Locale.ROOT),value,command.getName());
+                    var previous=seen.putIfAbsent(parameter.enumData.getName(),values);
+                    if(previous!=null) assertEquals(previous,values,parameter.enumData.getName());
+                }
+        assertEquals(List.of("house","車站"),seen.get("tokaWeSchematics"));
     }
     @Test void noArgumentCommandsRejectUnexpectedArgumentsBeforeStartingWork() {
         Player allowed=mock(Player.class);when(allowed.hasPermission("we.command")).thenReturn(true);

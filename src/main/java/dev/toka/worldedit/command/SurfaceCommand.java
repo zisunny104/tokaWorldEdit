@@ -24,8 +24,8 @@ abstract class SurfaceCommand extends EditCommand {
             busy.add(id);
             track(data, work.start()).whenComplete((count,error)->{
                 busy.remove(id);
-                player.sendMessage(error==null?Messages.chat(kind+".success",count):Messages.chat("surface.failed",error.getMessage()));
+                player.sendMessage(error==null?Messages.chat(kind+".success",count):Messages.chat("surface.failed",Messages.reason(error)));
             });
-        }catch(RuntimeException e){player.sendMessage(Messages.chat("surface.failed",e.getMessage()));}
+        }catch(RuntimeException e){player.sendMessage(Messages.chat("surface.failed",Messages.reason(e)));}
     }
 }

@@ -48,7 +48,7 @@ public final class SmoothOperation implements Runnable {
 
     public SmoothOperation(EditSession player, Position first, Position second, int iterations,
             int maxIterations, int limit, int batch, Set<Integer> terrain, boolean underwater,int tickMillis,Consumer<Runnable> schedule) {
-        if (first.level == null || first.level != second.level) throw new IllegalArgumentException("Select positions in the same world");
+        if (first.level == null || first.level != second.level) throw new IllegalArgumentException(Messages.text("error.same-world"));
         if (iterations < 1 || iterations > maxIterations)
             throw new IllegalArgumentException(Messages.text("smooth.invalid-iterations",iterations,maxIterations));
         if (batch < 1 || limit < 1)

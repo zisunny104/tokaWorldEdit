@@ -18,6 +18,19 @@ class SchematicNameTest {
         }
     }
 
+    @Test void savedFilesAreListedAndDeletedAndOverwritingLeavesNoDraft() throws IOException {
+        var store = new SchematicStore(folder.toFile());
+        store.save(one, "b");
+        store.save(one, "a");
+        store.save(one, "a");
+        assertEquals(java.util.List.of("a", "b"), store.names());
+        assertTrue(store.exists("a"));
+        assertTrue(store.delete("a"));
+        assertFalse(store.delete("a"));
+        assertFalse(store.exists("a"));
+        try (var files = java.nio.file.Files.list(folder)) { assertEquals(1, files.count()); }
+    }
+
     @Test void ordinaryNamesRoundTrip() throws IOException {
         var store = new SchematicStore(folder.toFile());
         for (String name : new String[]{"house", "station-2", "v1.2", "車站_A"}) {

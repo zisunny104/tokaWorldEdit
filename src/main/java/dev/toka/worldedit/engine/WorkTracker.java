@@ -122,7 +122,7 @@ public final class WorkTracker implements AutoCloseable {
             } else if (now >= job.due && !busy(job.owner) && !full()) {
                 delayed.remove(job);
                 try { job.action.run(); }
-                catch (RuntimeException error) { notify(job.owner, Messages.text("work.schedule-failed", job.id, error.getMessage())); }
+                catch (RuntimeException error) { notify(job.owner, Messages.text("work.schedule-failed", job.id, Messages.reason(error))); }
             }
         }
         for(Tracked<?> tracked:List.copyOf(active.values())){

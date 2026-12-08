@@ -1,5 +1,11 @@
 package dev.toka.worldedit.schematic;
 
+import java.util.List;
+import java.util.Arrays;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Path;
+import dev.toka.worldedit.i18n.Messages;
 import cn.nukkit.nbt.NBTIO;
 import cn.nukkit.nbt.tag.CompoundTag;
 import cn.nukkit.nbt.tag.IntTag;
@@ -28,7 +34,7 @@ public class SchematicStore {
     }
 
     private File file(String name) throws IOException {
-        if (name == null || !NAME.matcher(name).matches()) throw new IOException("Invalid schematic name: " + name);
+        if (name == null || !NAME.matcher(name).matches()) throw new IOException(Messages.text("schematic.invalid-name", name));
         return new File(folder, name + ".schem");
     }
 
@@ -47,9 +53,30 @@ public class SchematicStore {
         new TreeMap<>(schematic.blockEntities()).forEach((index, tag) ->
                 entities.add(new CompoundTag().putInt("Index", index).putCompound("Data", tag.clone())));
         root.putList(entities);
-        try (OutputStream out = new GZIPOutputStream(Files.newOutputStream(file(name).toPath()))) {
-            NBTIO.write(root, out);
+        Path target = file(name).toPath();
+        // Written beside the target and renamed, so a failure keeps the previous file.
+        Path draft = Files.createTempFile(folder.toPath(), "schem-", ".tmp");
+        try {
+            try (OutputStream out = new GZIPOutputStream(Files.newOutputStream(draft))) {
+                NBTIO.write(root, out);
+            }
+            try { Files.move(draft, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); }
+            catch (AtomicMoveNotSupportedException e) { Files.move(draft, target, StandardCopyOption.REPLACE_EXISTING); }
+        } finally {
+            Files.deleteIfExists(draft);
         }
+    }
+
+    public boolean exists(String name) throws IOException { return file(name).isFile(); }
+
+    public boolean delete(String name) throws IOException { return Files.deleteIfExists(file(name).toPath()); }
+
+    /** Names of the saved files, sorted. */
+    public List<String> names() {
+        String[] files = folder.list((directory, file) -> file.endsWith(".schem"));
+        if (files == null) return List.of();
+        return Arrays.stream(files).map(file -> file.substring(0, file.length() - ".schem".length()))
+                .filter(name -> NAME.matcher(name).matches()).sorted().toList();
     }
 
     public Schematic load(String name) throws IOException {
@@ -66,12 +93,12 @@ public class SchematicStore {
                     layered ? root.getIntArray("SecondaryBlockIds") : null,
                     layered ? root.getIntArray("SecondaryBlockData") : null);
         } catch (IllegalArgumentException | ArithmeticException e) {
-            throw new IOException("Invalid schematic " + name, e);
+            throw new IOException(Messages.text("error.schematic-invalid", name), e);
         }
     }
 
     private static void requirePair(CompoundTag root, String first, String second) throws IOException {
-        if (root.contains(first) != root.contains(second)) throw new IOException("Incomplete schematic: " + first + "/" + second);
+        if (root.contains(first) != root.contains(second)) throw new IOException(Messages.text("error.schematic-invalid", first + "/" + second));
     }
 
     /** Older files stored unsigned bytes. */

@@ -13,19 +13,19 @@ public final class GreenCommand extends SurfaceCommand {
         super("green","green",false);setAliases(new String[]{"/green"});
         var radius=CommandParameter.newType("radius",true,CommandParamType.FLOAT);
         var height=CommandParameter.newType("height",true,CommandParamType.INT);
-        var force=CommandParameter.newEnum("coarse",new String[]{"-f"});
-        commandParameters.put("default",new CommandParameter[]{radius,height,CommandParameter.newEnum("coarse",true,new String[]{"-f"})});
+        var force=choice("coarse",false,"-f");
+        commandParameters.put("default",new CommandParameter[]{radius,height,choice("coarse",true,"-f")});
         commandParameters.put("force",new CommandParameter[]{force,radius,height});
         commandParameters.put("radius-force",new CommandParameter[]{CommandParameter.newType("radius",CommandParamType.FLOAT),force,height});
     }
     public record Arguments(double radius,int height,boolean coarse){}
     public static Arguments parse(String[] args,double defaultRadius,int defaultHeight){
         List<String> numbers=new ArrayList<>();boolean coarse=false;
-        for(String arg:args){if(arg.equals("-f")){if(coarse)throw new IllegalArgumentException("Duplicate -f");coarse=true;}else numbers.add(arg);}
-        if(numbers.size()>2 || args.length>3)throw new IllegalArgumentException("Usage: /green [radius] [height] [-f]");
+        for(String arg:args){if(arg.equals("-f")){if(coarse)throw new IllegalArgumentException(dev.toka.worldedit.i18n.Messages.text("error.duplicate-flag"));coarse=true;}else numbers.add(arg);}
+        if(numbers.size()>2 || args.length>3)throw new IllegalArgumentException(dev.toka.worldedit.i18n.Messages.text("command.usage","/green [radius] [height] [-f]"));
         double radius=numbers.isEmpty()?defaultRadius:Double.parseDouble(numbers.get(0));
         int height=numbers.size()<2?defaultHeight:Integer.parseInt(numbers.get(1));
-        if(!Double.isFinite(radius) || radius<1 || height<1)throw new IllegalArgumentException("Radius must be finite and >= 1; height must be positive");
+        if(!Double.isFinite(radius) || radius<1 || height<1)throw new IllegalArgumentException(dev.toka.worldedit.i18n.Messages.text("error.green-range"));
         return new Arguments(radius,height,coarse);
     }
     @Override SurfaceOperation operation(Player player,EditSession data,String[] args,Main plugin){

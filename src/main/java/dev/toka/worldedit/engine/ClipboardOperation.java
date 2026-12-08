@@ -1,5 +1,6 @@
 package dev.toka.worldedit.engine;
 
+import dev.toka.worldedit.i18n.Messages;
 import cn.nukkit.block.Block;
 import dev.toka.worldedit.preview.Previews;
 import cn.nukkit.level.Level;
@@ -22,15 +23,15 @@ public final class ClipboardOperation {
 
     public static CompletableFuture<Integer> copy(EditSession owner,Position first, Position second, Vector3 origin,
             BlockBuffer output, int limit, int batch, Consumer<Runnable> schedule) {
-        if (first.level == null || first.level != second.level) throw new IllegalArgumentException("Select positions in the same world");
+        if (first.level == null || first.level != second.level) throw new IllegalArgumentException(Messages.text("error.same-world"));
         Level level = first.level;
         int minX = Math.min(first.getFloorX(), second.getFloorX()), minY = Math.min(first.getFloorY(), second.getFloorY()), minZ = Math.min(first.getFloorZ(), second.getFloorZ());
         int width = Math.toIntExact((long)Math.max(first.getFloorX(), second.getFloorX()) - minX + 1);
         int height = Math.toIntExact((long)Math.max(first.getFloorY(), second.getFloorY()) - minY + 1);
         int length = Math.toIntExact((long)Math.max(first.getFloorZ(), second.getFloorZ()) - minZ + 1);
         int volume = Math.multiplyExact(Math.multiplyExact(width, height), length);
-        if (volume > limit || batch < 1) throw new IllegalArgumentException("Clipboard exceeds configured limit");
-        if (minY < level.getMinBlockY() || (long)minY + height - 1 > level.getMaxBlockY()) throw new IllegalArgumentException("Selection exceeds world height");
+        if (volume > limit || batch < 1) throw new IllegalArgumentException(Messages.text("error.clipboard-limit"));
+        if (minY < level.getMinBlockY() || (long)minY + height - 1 > level.getMaxBlockY()) throw new IllegalArgumentException(Messages.text("error.world-height"));
         Vector3 anchor = new Vector3(origin.getFloorX(), origin.getFloorY(), origin.getFloorZ());
         CompletableFuture<Integer> future = new CompletableFuture<>();
         List<Block> snapshot = new ArrayList<>();
@@ -80,7 +81,7 @@ public final class ClipboardOperation {
             boolean skipAir, int limit, int batch, Consumer<Runnable> schedule, boolean recordUndo, Boolean redo) {
         if (center.level == null || batch < 1) throw new IllegalArgumentException("Invalid paste destination or batch size");
         if(clipboard.paged!=null)throw new IllegalArgumentException("Paged clipboard requires the streaming paste API");
-        if(clipboard.blocks.size()>limit)throw new IllegalArgumentException("Clipboard exceeds configured limit");
+        if(clipboard.blocks.size()>limit)throw new IllegalArgumentException(Messages.text("error.clipboard-limit"));
         Level level = center.level;
         int originX=center.getFloorX(),originY=center.getFloorY(),originZ=center.getFloorZ();
         List<Block> snapshot = List.copyOf(clipboard.blocks);
@@ -118,7 +119,7 @@ public final class ClipboardOperation {
                         int x=Math.toIntExact((long)originX+block.getFloorX());
                         int y=Math.toIntExact((long)originY+block.getFloorY());
                         int z=Math.toIntExact((long)originZ+block.getFloorZ());
-                        if(y<level.getMinBlockY() || y>level.getMaxBlockY())throw new IllegalArgumentException("Paste exceeds world height");
+                        if(y<level.getMinBlockY() || y>level.getMaxBlockY())throw new IllegalArgumentException(Messages.text("error.paste-height"));
                         targets.add(new Vector3(x,y,z));
                     }
                     if(validated<snapshot.size()){schedule.accept(this);return;}

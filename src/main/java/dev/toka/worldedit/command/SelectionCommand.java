@@ -20,37 +20,37 @@ public final class SelectionCommand extends EditCommand {
         this.kind=kind;
         var amount=CommandParameter.newType("amount",CommandParamType.INT);
         var reverse=CommandParameter.newType("reverse-amount",true,CommandParamType.INT);
-        var direction=CommandParameter.newEnum("direction",true,DIRECTIONS);
+        var direction=choice("direction",true,DIRECTIONS);
         switch(kind){
-            case SIZE -> commandParameters.put("default",new CommandParameter[]{CommandParameter.newEnum("clipboard",true,new String[]{"-c"})});
+            case SIZE -> commandParameters.put("default",new CommandParameter[]{choice("clipboard",true,"-c")});
             case EXPAND,CONTRACT -> {
                 commandParameters.put("default",new CommandParameter[]{amount,reverse,direction});
-                commandParameters.put("directed",new CommandParameter[]{amount,CommandParameter.newEnum("direction",DIRECTIONS)});
-                if(kind==Kind.EXPAND)commandParameters.put("vertical",new CommandParameter[]{CommandParameter.newEnum("extent",new String[]{"vert"})});
+                commandParameters.put("directed",new CommandParameter[]{amount,choice("direction",false,DIRECTIONS)});
+                if(kind==Kind.EXPAND)commandParameters.put("vertical",new CommandParameter[]{choice("extent",false,"vert")});
             }
             case SHIFT -> commandParameters.put("default",new CommandParameter[]{amount,direction});
-            case OUTSET,INSET -> commandParameters.put("default",new CommandParameter[]{amount,CommandParameter.newEnum("axes",true,new String[]{"-h","-v"})});
+            case OUTSET,INSET -> commandParameters.put("default",new CommandParameter[]{amount,choice("axes",true,"-h","-v")});
         }
     }
     public record Arguments(int amount,int reverse,String direction,boolean horizontal,boolean vertical,boolean fullHeight,boolean clipboard){}
     @Override public String syntax(){String usage=super.syntax();return kind==Kind.EXPAND?usage+" | //expand vert":usage;}
     public static Arguments parse(Kind kind,String[] args){
-        if(kind==Kind.SIZE){if(args.length>1 || (args.length==1&&!args[0].equals("-c")))throw new IllegalArgumentException("Usage: //size [-c]");return new Arguments(0,0,null,false,false,false,args.length==1);}
+        if(kind==Kind.SIZE){if(args.length>1 || (args.length==1&&!args[0].equals("-c")))throw new IllegalArgumentException(Messages.text("command.usage","//size [-c]"));return new Arguments(0,0,null,false,false,false,args.length==1);}
         if(kind==Kind.EXPAND && args.length==1 && args[0].equalsIgnoreCase("vert"))return new Arguments(0,0,null,false,true,true,false);
         int maximum=kind==Kind.EXPAND||kind==Kind.CONTRACT?3:2;
-        if(args.length<1 || args.length>maximum)throw new IllegalArgumentException("Invalid selection arguments");
-        int amount=Integer.parseInt(args[0]);if(amount<0)throw new IllegalArgumentException("Amount must be non-negative");
+        if(args.length<1 || args.length>maximum)throw new IllegalArgumentException(Messages.text("error.arguments"));
+        int amount=Integer.parseInt(args[0]);if(amount<0)throw new IllegalArgumentException(Messages.text("error.amount"));
         if(kind==Kind.OUTSET || kind==Kind.INSET){
             String flag=args.length==2?args[1]:"";
-            if(!Set.of("","-h","-v").contains(flag))throw new IllegalArgumentException("Use -h or -v");
+            if(!Set.of("","-h","-v").contains(flag))throw new IllegalArgumentException(Messages.text("error.axes"));
             return new Arguments(amount,0,null,!flag.equals("-v"),!flag.equals("-h"),false,false);
         }
         int reverse=0;String direction=null;
         if(args.length>1){
             if(args[1].matches("[0-9]+")){
-                if(kind==Kind.SHIFT)throw new IllegalArgumentException("Shift has no reverse amount");
+                if(kind==Kind.SHIFT)throw new IllegalArgumentException(Messages.text("error.shift-reverse"));
                 reverse=Integer.parseInt(args[1]);if(args.length==3)direction=args[2];
-            }else {if(args.length==3)throw new IllegalArgumentException("Reverse amount must precede direction");direction=args[1];}
+            }else {if(args.length==3)throw new IllegalArgumentException(Messages.text("error.reverse-order"));direction=args[1];}
         }
         if(direction!=null)direction(direction,new Vector3(0,0,1));
         return new Arguments(amount,reverse,direction,false,false,false,false);
@@ -58,9 +58,9 @@ public final class SelectionCommand extends EditCommand {
     public static int[] direction(String name,Vector3 look){
         if(name==null){double x=Math.abs(look.x),y=Math.abs(look.y),z=Math.abs(look.z);return y>x&&y>z?new int[]{0,look.y<0?-1:1,0}:x>z?new int[]{look.x<0?-1:1,0,0}:new int[]{0,0,look.z<0?-1:1};}
         return switch(name.toLowerCase(Locale.ROOT)){
-            case "north" -> new int[]{0,0,-1};case "south" -> new int[]{0,0,1};case "east" -> new int[]{1,0,0};
-            case "west" -> new int[]{-1,0,0};case "up" -> new int[]{0,1,0};case "down" -> new int[]{0,-1,0};
-            default -> throw new IllegalArgumentException("Unknown direction: "+name);
+            case "north","n" -> new int[]{0,0,-1};case "south","s" -> new int[]{0,0,1};case "east","e" -> new int[]{1,0,0};
+            case "west","w" -> new int[]{-1,0,0};case "up","u" -> new int[]{0,1,0};case "down","d" -> new int[]{0,-1,0};
+            default -> throw new IllegalArgumentException(Messages.text("error.direction",name));
         };
     }
     private static SelectionBounds clipboard(EditSession data){
@@ -86,6 +86,6 @@ public final class SelectionCommand extends EditCommand {
             };
             changed.apply(selection);Previews.selection(player,selection);
             player.sendMessage(Messages.chat("selection.updated",changed.width(),changed.height(),changed.length(),changed.volume()));
-        }catch(RuntimeException e){player.sendMessage(Messages.chat("selection.failed",e.getMessage()));}
+        }catch(RuntimeException e){player.sendMessage(Messages.chat("selection.failed",Messages.reason(e)));}
     }
 }

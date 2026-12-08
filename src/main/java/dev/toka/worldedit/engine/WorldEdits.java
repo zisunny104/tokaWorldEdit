@@ -87,7 +87,7 @@ public final class WorldEdits {
     }
     public CompletableFuture<Integer> rotate(EditSession owner,Position center,Selection selection,int degrees){
         var bounds=SelectionBounds.of(selection.getFirst(),selection.getSecond());
-        if(center.level!=selection.getFirst().level)throw new IllegalArgumentException("Rotate center and selection must share a world");
+        if(center.level!=selection.getFirst().level)throw new IllegalArgumentException(Messages.text("error.same-world"));
         if(degrees<0 || degrees>360)throw new IllegalArgumentException("Rotation must be between 0 and 360 degrees");
         return engine.rotate(owner,center.level,bounds,center.getFloorX(),center.getFloorZ(),degrees%360,limit);
     }

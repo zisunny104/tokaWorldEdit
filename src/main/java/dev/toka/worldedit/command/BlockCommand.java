@@ -42,6 +42,17 @@ public final class BlockCommand extends EditCommand {
         super("/" + kind.key(), Messages.text("edit." + kind.key() + ".description"), kind.parameters());
         this.kind = kind;
         if (kind == Kind.WALLS) setAliases(new String[]{"/wall"});
+        switch (kind) {
+            case SET, WALLS -> commandParameters.put("names", new CommandParameter[]{blockName("block")});
+            case REPLACE -> {
+                commandParameters.put("names", new CommandParameter[]{blockName("from"), blockName("to")});
+                commandParameters.put("from-name", new CommandParameter[]{blockName("from"), text("to")});
+                commandParameters.put("to-name", new CommandParameter[]{text("from"), blockName("to")});
+            }
+            case CYL, HCYL, SPHERE, HSPHERE ->
+                    commandParameters.put("names", new CommandParameter[]{blockName("block"), number("radius")});
+            case CUT -> { }
+        }
     }
 
     @Override

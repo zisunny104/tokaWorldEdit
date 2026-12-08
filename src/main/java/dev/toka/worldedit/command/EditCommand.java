@@ -1,5 +1,6 @@
 package dev.toka.worldedit.command;
 
+import cn.nukkit.command.data.CommandEnum;
 import cn.nukkit.Player;
 import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
@@ -32,9 +33,20 @@ public abstract class EditCommand extends Command {
     protected static CommandParameter text(String name) { return CommandParameter.newType(name, CommandParamType.STRING); }
     protected static CommandParameter number(String name) { return CommandParameter.newType(name, CommandParamType.INT); }
 
+    /** A fixed list of words. The name carries the values, so no other plugin's list can replace it on the client. */
+    protected static CommandParameter choice(String shown, boolean optional, String... values) {
+        return CommandParameter.newEnum(shown, optional, new CommandEnum("tokaWe_" + shown + "_" + String.join("_", values), values));
+    }
+
+    /** Block names as Tab suggestions; typed ids such as stone:1 go through the plain text overload. */
+    protected static CommandParameter blockName(String shown) { return CommandParameter.newEnum(shown, CommandEnum.ENUM_BLOCK); }
+
     public abstract void run(Player player, EditSession session, String[] args);
 
     public boolean longRunning() { return QUEUED.contains(getName()); }
+
+    /** Whether this particular call is editing work that waits its turn. */
+    protected boolean queued(String[] args) { return longRunning(); }
 
     @Override
     public boolean execute(CommandSender sender, String label, String[] args) {
@@ -52,11 +64,11 @@ public abstract class EditCommand extends Command {
         }
         try {
             EditSession session = Main.get().session(player);
-            if (!longRunning()) run(player, session, args);
+            if (!queued(args)) run(player, session, args);
             else if (mustWait(session)) queue(player, session, args);
             else start(player, session, args);
         } catch (RuntimeException e) {
-            player.sendMessage(Messages.chat("command.failed", "/" + getName(), e.getMessage()));
+            player.sendMessage(Messages.chat("command.failed", "/" + getName(), Messages.reason(e)));
         }
         return true;
     }
@@ -136,7 +148,7 @@ public abstract class EditCommand extends Command {
     protected void report(Player player, EditSession session, CompletableFuture<Integer> work, IntConsumer done) {
         track(session, work).whenComplete((count, error) -> {
             if (error == null) done.accept(count);
-            else player.sendMessage(Messages.chat("command.failed", "/" + getName(), error.getMessage()));
+            else player.sendMessage(Messages.chat("command.failed", "/" + getName(), Messages.reason(error)));
         });
     }
 }

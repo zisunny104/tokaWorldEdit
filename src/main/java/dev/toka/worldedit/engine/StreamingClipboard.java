@@ -53,7 +53,7 @@ public final class StreamingClipboard implements AutoCloseable {
     }
 
     public CompletableFuture<Integer> copy(EditSession owner, Position first, Position second, Vector3 origin, BlockBuffer output) {
-        if (first.level == null || first.level != second.level) throw new IllegalArgumentException("Select positions in the same world");
+        if (first.level == null || first.level != second.level) throw new IllegalArgumentException(Messages.text("error.same-world"));
         SelectionBounds bounds = SelectionBounds.of(first, second);
         long volume;
         try { volume = bounds.volume().longValueExact(); }

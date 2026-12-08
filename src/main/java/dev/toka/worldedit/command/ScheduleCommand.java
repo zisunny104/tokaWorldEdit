@@ -17,6 +17,13 @@ public final class ScheduleCommand extends EditCommand {
                 CommandParameter.newEnum("command", new cn.nukkit.command.data.CommandEnum("tokaWorldEditScheduled",
                         new String[]{"set", "walls", "replace", "cut", "smooth", "naturalize"})),
                 CommandParameter.newType("arguments", true, CommandParamType.RAWTEXT));
+        var seconds = CommandParameter.newType("seconds", CommandParamType.INT);
+        commandParameters.put("block", new CommandParameter[]{seconds, choice("command", false, "set", "walls"), blockName("block")});
+        commandParameters.put("replace", new CommandParameter[]{seconds, choice("command", false, "replace"),
+                blockName("from"), blockName("to")});
+        commandParameters.put("smooth", new CommandParameter[]{seconds, choice("command", false, "smooth"),
+                CommandParameter.newType("iterations", true, CommandParamType.INT)});
+        commandParameters.put("plain", new CommandParameter[]{seconds, choice("command", false, "cut", "naturalize")});
     }
 
     @Override public void run(Player player, EditSession owner, String[] args) {

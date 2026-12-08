@@ -1,5 +1,9 @@
 package dev.toka.worldedit.i18n;
 
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.CompletionException;
+import java.nio.file.FileSystemException;
+import java.io.UncheckedIOException;
 import cn.nukkit.utils.Config;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -96,6 +100,16 @@ public final class Messages {
     public static String chat(String key, Object... values) { return prefixed(text(key, values)); }
 
     public static String prefixed(String message) { return current.getOrDefault("prefix", "") + message; }
+
+    /** What to tell a player about a failure: no wrapper class names and no server file paths. */
+    public static String reason(Throwable error) {
+        while ((error instanceof CompletionException || error instanceof ExecutionException || error instanceof UncheckedIOException)
+                && error.getCause() != null) error = error.getCause();
+        if (error instanceof NumberFormatException) return text("error.number");
+        if (error instanceof FileSystemException) return text("error.file");
+        String message = error.getMessage();
+        return message == null ? error.getClass().getSimpleName() : message;
+    }
 
     public static String text(String key, Object... values) {
         String template = current.getOrDefault(key, key);
