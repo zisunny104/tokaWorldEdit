@@ -65,6 +65,14 @@
 
 雙箱的兩半都在範圍內才會重新配對。
 
+### 水與含水方塊
+
+- `//set`、`//replace`、`//walls`、`//faces` 與形狀指令：新方塊可含水，且原位置有水（含水或水源）時，保留為含水方塊；其他方塊與空氣會一併清掉水。
+- `//waterlog` 讓選區內可含水的方塊含水，其他方塊不動。
+- `//drain` 抽掉選區內的水與流水，含水方塊變乾，方塊本身保留。範圍外的水之後仍可能流回來。
+- `//replace`、`//count` 的 `water`（`lava` 亦同）包含水源、流水與各種深度；指定附加值（如 `water:0`）才只符合該值。
+- `//count water` 會一併計算含水方塊；`//distr` 另外列出含水方塊數。
+
 ## 復原與重做
 
 - 每位玩家保留的步數有上限，新的編輯會清除可重做的紀錄。
@@ -160,6 +168,14 @@ Centred on you; no selection needed. Circles and rings are one block thick. The 
 | Mobs and other entities | ✘ | ✘ | ✘ |
 
 Double chests are paired again when both halves are included.
+
+### Water and waterlogged blocks
+
+- `//set`, `//replace`, `//walls`, `//faces` and the shapes: a new block that can hold water keeps the water that was there (waterlogged or a source). Other blocks and air clear it.
+- `//waterlog` adds water to the selected blocks that can hold it and leaves the rest.
+- `//drain` removes water and flowing water from the selection and dries waterlogged blocks, keeping the blocks. Water outside the selection may still flow back later.
+- In `//replace` and `//count`, `water` (and `lava`) means source, flowing and every depth; give a data value such as `water:0` to match only that.
+- `//count water` includes waterlogged blocks; `//distr` lists their number.
 
 ## Undo and redo
 

@@ -151,6 +151,59 @@ class WorldEditsTest {
         assertEquals(7,finish(edits.geometry(owner,at(0,70,0),1,new BlockStone(),true,false)));assertEquals(7,finish(engine.undo(owner,0)));
         assertEquals(6,finish(edits.geometry(owner,at(0,70,0),1,new BlockStone(),true,true)));assertEquals(0,id(0,0));
     }
+    /** Stubs the secondary block layer on whichever API the core has. */
+    Map<String,Block> waterLayer()throws Exception{
+        Map<String,Block> extra=new HashMap<>();
+        Class<?> layerType;Object water;
+        try{
+            layerType=Class.forName("cn.nukkit.block.BlockLayer");water=layerType.getField("WATERLOGGED").get(null);
+            Level.class.getMethod("getBlock",Vector3.class,layerType,boolean.class);
+        }catch(ReflectiveOperationException numericApi){layerType=int.class;water=1;}
+        var getter=Level.class.getMethod("getBlock",Vector3.class,layerType,boolean.class);
+        var setter=Level.class.getMethod("setBlock",Vector3.class,layerType,Block.class,boolean.class,boolean.class);
+        getter.invoke(doAnswer(call->extra.getOrDefault(key(call.getArgument(0)),new BlockAir()).clone()).when(level),
+                any(Vector3.class),layerType==int.class?eq(1):eq(water),eq(true));
+        setter.invoke(doAnswer(call->{extra.put(key(call.getArgument(0)),call.getArgument(2));return true;}).when(level),
+                any(Vector3.class),layerType==int.class?eq(1):eq(water),any(Block.class),eq(true),eq(false));
+        return extra;
+    }
+    boolean wet(Map<String,Block> extra,int x){var block=extra.get(x+",70,0");return block!=null && block.getId()!=0;}
+
+    @Test void waterloggableBlocksKeepTheWaterTheyArePlacedIn()throws Exception{
+        var extra=waterLayer();
+        world.put("0,70,0",new BlockSlabStone());extra.put("0,70,0",new BlockWaterStill());
+        world.put("1,70,0",new BlockWaterStill());
+        world.put("2,70,0",new BlockWater(3));
+        finish(edits.set(owner,at(0,70,0),at(2,70,0),new BlockSlabStone()));
+        assertTrue(wet(extra,0));assertTrue(wet(extra,1));assertFalse(wet(extra,2));
+        finish(edits.set(owner,at(0,70,0),at(2,70,0),new BlockStone()));
+        assertFalse(wet(extra,0));assertFalse(wet(extra,1));
+        finish(engine.undo(owner,1));
+        assertTrue(wet(extra,0));assertTrue(wet(extra,1));
+    }
+    @Test void waterlogAndDrainChangeOnlyTheWater()throws Exception{
+        BlockResolutionTest.initializeBlocks();
+        var extra=waterLayer();
+        world.put("0,70,0",new BlockSlabStone());world.put("1,70,0",new BlockStone());world.put("2,70,0",new BlockWater(3));
+        assertEquals(1,finish(edits.water(owner,at(0,70,0),at(2,70,0),true)));
+        assertTrue(wet(extra,0));assertFalse(wet(extra,1));assertEquals(8,id(2,0));
+        int[] held=new int[1];
+        var count=BlockCount.start(owner,at(0,70,0),at(2,70,0),100,8,BlockMask.parse("water")::matches,true,held,ticks::add);
+        while(!count.isDone())ticks.remove().run();
+        assertEquals(2,count.join().stream().mapToInt(BlockCount.Total::count).sum());assertEquals(1,held[0]);
+        assertEquals(2,finish(edits.water(owner,at(0,70,0),at(2,70,0),false)));
+        assertFalse(wet(extra,0));assertEquals(44,id(0,0));assertEquals(0,id(2,0));
+        finish(engine.undo(owner,1));
+        assertTrue(wet(extra,0));assertEquals(8,id(2,0));
+    }
+    @Test void waterNamesStillAndFlowingUnlessALevelIsGiven()throws Exception{
+        BlockResolutionTest.initializeBlocks();
+        assertTrue(BlockMask.parse("water").matches(new BlockWater(5)));
+        assertTrue(BlockMask.parse("water").matches(new BlockWaterStill()));
+        assertTrue(BlockMask.parse("still_water").matches(new BlockWater()));
+        assertFalse(BlockMask.parse("water:0").matches(new BlockWater(5)));
+        assertFalse(BlockMask.parse("water").matches(new BlockStone()));
+    }
     @Test void facesCoverEveryOuterCellOnce()throws Exception{
         int[][] sizes={{1,1,1},{2,5,2},{5,1,5},{5,5,5},{3,2,4},{1,4,6}};
         for(int[] size:sizes){

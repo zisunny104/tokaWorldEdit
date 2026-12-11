@@ -73,6 +73,18 @@ final class BlockLayers {
         return extra.getId() == 0 ? EMPTY : palette.captureWorld(extra, true);
     }
 
+    static boolean isWater(Block block) {
+        return block != null && (block.getId() == Block.WATER || block.getId() == Block.STILL_WATER);
+    }
+
+    /** The water a newly placed waterloggable block would keep: what the cell holds, or a source it stands in. */
+    static Block heldWater(Level level, Vector3 point) {
+        Block extra = read(level, point);
+        if (isWater(extra)) return extra;
+        Block block = level.getBlock(point);
+        return isWater(block) && block.getDamage() == 0 ? block : null;
+    }
+
     static boolean occupied(Level level, Vector3 point) {
         Block block = read(level, point);
         return block != null && block.getId() != 0;

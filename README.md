@@ -71,6 +71,8 @@ Nukkit 伺服器的方塊編輯插件：選取一塊範圍，然後填滿、替�
 | `//walls <方塊>` | `//wall` | 建四周的牆 |
 | `//faces <方塊>` | `//outline` | 建選區的六個面 |
 | `//cut` | | 複製到剪貼簿後清空選區 |
+| `//waterlog` | | 讓選區內可含水的方塊含水 |
+| `//drain` | | 抽掉選區內的水，保留方塊 |
 | `//move <格數> [方向] [-a] [-s]` | | 移動選區內的方塊 |
 | `//stack <次數> [方向] [-a]` | | 重複排列選區 |
 | `//cyl <方塊> <半徑>` | | 實心圓 |
@@ -202,6 +204,8 @@ The plugin is compiled against the Lumi API. Forks differ, so test on a copy of 
 | `//walls <block>` | `//wall` | Build the surrounding walls |
 | `//faces <block>` | `//outline` | Walls, floor and ceiling |
 | `//cut` | | Copy to the clipboard, then empty |
+| `//waterlog` | | Fill selected blocks that can hold water |
+| `//drain` | | Remove water from the selection, keeping blocks |
 | `//move <count> [direction] [-a] [-s]` | | Move the selected blocks |
 | `//stack <count> [direction] [-a]` | | Repeat the selection |
 | `//cyl <block> <radius>` | | Filled circle |

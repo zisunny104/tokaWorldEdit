@@ -22,7 +22,7 @@ public abstract class EditCommand extends Command {
     /** Commands that wait in the queue while the player's earlier work is running. */
     private static final Set<String> QUEUED = Set.of("/copy", "/paste", "/undo", "/redo", "/cut", "/set", "/replace", "/walls",
             "/rotate", "/cyl", "/hcyl", "/sphere", "/hsphere", "/smooth", "/stack", "green", "/naturalize", "/schem",
-            "/faces", "/move", "/count", "/distr");
+            "/faces", "/move", "/count", "/distr", "/waterlog", "/drain");
 
     protected EditCommand(String name, String description, CommandParameter... parameters) {
         super(name, description);

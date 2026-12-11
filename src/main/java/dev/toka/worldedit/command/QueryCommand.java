@@ -32,17 +32,19 @@ public final class QueryCommand extends EditCommand {
         BlockMask mask = kind == Kind.COUNT ? BlockMask.parse(args[0]) : null;
         Main plugin = Main.get();
         var selection = session.getSelection();
+        int[] waterlogged = new int[1];
         var work = BlockCount.start(session, selection.getFirst(), selection.getSecond(),
                 plugin.getConfig().getInt("editing.max-blocks", 50000000),
                 plugin.getConfig().getInt("clipboard.blocks-per-tick", TickBudget.DEFAULT_BLOCKS),
-                block -> mask == null || mask.matches(block), plugin.getWorldTasks()::schedule);
+                block -> mask == null || mask.matches(block), mask != null && mask.wantsWater(), waterlogged,
+                plugin.getWorldTasks()::schedule);
         track(session, work).whenComplete((totals, error) -> {
             if (error != null) player.sendMessage(Messages.chat("command.failed", "/" + getName(), Messages.reason(error)));
-            else show(player, totals);
+            else show(player, totals, waterlogged[0]);
         });
     }
 
-    private void show(Player player, List<BlockCount.Total> totals) {
+    private void show(Player player, List<BlockCount.Total> totals, int waterlogged) {
         long all = totals.stream().mapToLong(BlockCount.Total::count).sum();
         if (kind == Kind.COUNT) {
             player.sendMessage(Messages.chat("count.done", all));
@@ -58,5 +60,6 @@ public final class QueryCommand extends EditCommand {
             player.sendMessage(Messages.text("distr.others",
                     totals.subList(SHOWN, totals.size()).stream().mapToLong(BlockCount.Total::count).sum()));
         }
+        if (waterlogged > 0) player.sendMessage(Messages.text("distr.waterlogged", waterlogged));
     }
 }

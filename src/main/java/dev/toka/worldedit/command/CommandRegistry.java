@@ -19,6 +19,7 @@ public final class CommandRegistry {
         for (var kind : QueryCommand.Kind.values()) commands.add(new QueryCommand(kind));
         for (var kind : ClearCommand.Kind.values()) commands.add(new ClearCommand(kind));
         commands.add(new MoveCommand());
+        for (var kind : WaterCommand.Kind.values()) commands.add(new WaterCommand(kind));
         commands.addAll(List.of(new ToolCommand(), new StackCommand(), new SmoothCommand(), new GreenCommand(),
                 new NaturalizeCommand(), new SchematicCommand(schematics), new ScheduleCommand()));
         commands.forEach(command -> command.setUsage(command.syntax()));

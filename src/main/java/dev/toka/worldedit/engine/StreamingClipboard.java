@@ -1,5 +1,6 @@
 package dev.toka.worldedit.engine;
 
+import cn.nukkit.block.Block;
 import cn.nukkit.level.Level;
 import cn.nukkit.level.Position;
 import cn.nukkit.math.Vector3;
@@ -105,6 +106,26 @@ public final class StreamingClipboard implements AutoCloseable {
         return WorldTasks.track(enqueue(new Generate(owner,level,bounds,(int)scans,planner,generated,"work.phase.plan"))
             .thenCompose(count->count==0?CompletableFuture.completedFuture(0):paste(owner,new Position(0,0,0,level),generated,false,recovery,true,null))
             .whenComplete((count,error)->release(generated)));
+    }
+
+    /** Changes the water in the cells; blocks and their data stay. */
+    CompletableFuture<Integer> water(EditSession owner,Level level,SelectionBounds bounds,boolean fill,int limit){
+        Planner planner=(index,palette)->{
+            Vector3 point=WorldEdits.scanChunkPoint(bounds,index);
+            var block=level.getBlock(point);
+            var extra=BlockLayers.read(level,point);
+            if(!fill && BlockLayers.isWater(block))
+                return new PagedClipboard.Cell(point.getFloorX(),point.getFloorY(),point.getFloorZ(),
+                        palette.capture(new cn.nukkit.block.BlockAir()),null,false,BlockLayers.EMPTY);
+            boolean wanted=fill?block.getWaterloggingType()!=Block.WaterloggingType.NO_WATERLOGGING && !BlockLayers.isWater(extra)
+                    :BlockLayers.isWater(extra);
+            if(!wanted)return null;
+            var tag=BlockEntities.capture(level,point,block);
+            int layer=fill?palette.captureWorld(new cn.nukkit.block.BlockWaterStill(),true):BlockLayers.EMPTY;
+            return new PagedClipboard.Cell(point.getFloorX(),point.getFloorY(),point.getFloorZ(),palette.captureWorld(block),tag,
+                    validPair(level,tag,peer->true),layer);
+        };
+        return edit(owner,level,bounds,bounds.volume().longValueExact(),limit,planner,true);
     }
 
     CompletableFuture<Integer> rotate(EditSession owner,Level level,SelectionBounds bounds,int cx,int cz,int degrees,int limit){

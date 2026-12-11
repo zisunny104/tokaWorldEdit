@@ -31,7 +31,9 @@ public final class WorldEdits {
                 Block block=pattern.pick(x,y,z,pattern.keepsData()?level.getBlock(point):null);
                 if(block==null){skipped[0]++;return null;}
                 int state=states.computeIfAbsent((long)block.getId()<<32|block.getDamage(),key->palette.capture(block.clone()));
-                return new PagedClipboard.Cell(x,y,z,state,null,false,BlockLayers.EMPTY);
+                // As when placing by hand: a waterloggable block put into water keeps it.
+                Block water=block.getWaterloggingType()==Block.WaterloggingType.NO_WATERLOGGING?null:BlockLayers.heldWater(level,point);
+                return new PagedClipboard.Cell(x,y,z,state,null,false,water==null?BlockLayers.EMPTY:palette.captureWorld(water,true));
             }
         },owner!=null);
     }
@@ -100,6 +102,12 @@ public final class WorldEdits {
             else{x=bounds.maxX();z=Math.toIntExact(bounds.minZ()+1+offset-(l-2));}
             return new Vector3(x,y,z);
         },point->true,pattern);
+    }
+    /** Adds water to every selected block that can hold it, or takes all water out of the selection. */
+    public CompletableFuture<Integer> water(EditSession owner,Position first,Position second,boolean fill){
+        var bounds=SelectionBounds.of(first,second);
+        count(bounds);
+        return engine.water(owner,first.level,bounds,fill,limit);
     }
     /** Moves the selected blocks; the cells they leave become air. */
     public CompletableFuture<Integer> move(EditSession owner,Position first,Position second,int dx,int dy,int dz,boolean skipAir){

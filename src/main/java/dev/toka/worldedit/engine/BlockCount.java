@@ -26,9 +26,14 @@ public final class BlockCount implements Runnable {
     private final Map<Long, Block> examples = new HashMap<>();
     private final CompletableFuture<List<Total>> result = new CompletableFuture<>();
     private int next;
+    /** Cells holding water inside another block. */
+    private final int[] waterlogged;
+    private final boolean countWaterlogged;
 
     private BlockCount(EditSession owner, Position first, Position second, int limit, int batch, Predicate<Block> wanted,
-                       Consumer<Runnable> schedule) {
+                       boolean countWaterlogged, int[] waterlogged, Consumer<Runnable> schedule) {
+        this.countWaterlogged = countWaterlogged;
+        this.waterlogged = waterlogged;
         this.owner = owner;
         this.level = first.level;
         this.bounds = SelectionBounds.of(first, second);
@@ -43,7 +48,17 @@ public final class BlockCount implements Runnable {
     /** Totals of the wanted blocks, the most common first. */
     public static CompletableFuture<List<Total>> start(EditSession owner, Position first, Position second, int limit, int batch,
                                                        Predicate<Block> wanted, Consumer<Runnable> schedule) {
-        BlockCount work = new BlockCount(owner, first, second, limit, Math.max(1, batch), wanted, schedule);
+        return start(owner, first, second, limit, batch, wanted, false, new int[1], schedule);
+    }
+
+    /**
+     * {@code waterlogged[0]} receives the number of blocks holding water. With {@code countWaterlogged} those
+     * blocks are totalled even though the block itself is not wanted.
+     */
+    public static CompletableFuture<List<Total>> start(EditSession owner, Position first, Position second, int limit, int batch,
+            Predicate<Block> wanted, boolean countWaterlogged, int[] waterlogged, Consumer<Runnable> schedule) {
+        BlockCount work = new BlockCount(owner, first, second, limit, Math.max(1, batch), wanted, countWaterlogged,
+                waterlogged, schedule);
         schedule.accept(work);
         return WorldTasks.track(work.result);
     }
@@ -56,8 +71,11 @@ public final class BlockCount implements Runnable {
             long deadline = TickBudget.deadline("clipboard.tick-millis");
             int budget = batch;
             do {
-                Block block = level.getBlock(WorldEdits.scanChunkPoint(bounds, next++));
-                if (wanted.test(block)) {
+                var point = WorldEdits.scanChunkPoint(bounds, next++);
+                Block block = level.getBlock(point);
+                boolean holds = !BlockLayers.isWater(block) && BlockLayers.isWater(BlockLayers.read(level, point));
+                if (holds) waterlogged[0]++;
+                if (wanted.test(block) || countWaterlogged && holds) {
                     long key = (long) block.getId() << 32 | block.getDamage();
                     counts.computeIfAbsent(key, ignored -> new int[1])[0]++;
                     examples.computeIfAbsent(key, ignored -> block.clone());
