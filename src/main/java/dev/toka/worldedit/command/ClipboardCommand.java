@@ -22,7 +22,7 @@ public final class ClipboardCommand extends EditCommand {
             return switch (this) {
                 case PASTE -> new CommandParameter[]{choice("flags", true, "-a", "-s", "-as")};
                 case UNDO, REDO -> new CommandParameter[]{CommandParameter.newType("steps", true, CommandParamType.INT)};
-                case ROTATE -> new CommandParameter[]{choice("axis", false, "y"), number("degrees")};
+                case ROTATE -> new CommandParameter[]{choice("axis", false, "x", "y", "z"), number("degrees")};
                 case FLIP -> new CommandParameter[]{choice("direction", true, "x", "z", "north", "south", "east", "west")};
                 default -> new CommandParameter[0];
             };
@@ -37,7 +37,7 @@ public final class ClipboardCommand extends EditCommand {
         super("/" + kind.key(), Messages.text("clipboard." + kind.key() + ".description"), kind.parameters());
         this.kind = kind;
         if (kind == Kind.ROTATE) {
-            commandParameters.put("quarters", new CommandParameter[]{choice("axis", false, "y"),
+            commandParameters.put("quarters", new CommandParameter[]{choice("axis", false, "x", "y", "z"),
                     choice("quarter", false, "90", "180", "270")});
         }
     }
@@ -121,12 +121,24 @@ public final class ClipboardCommand extends EditCommand {
         int degrees;
         try { degrees = Integer.parseInt(args[1]); }
         catch (NumberFormatException e) { degrees = -1; }
-        if (!args[0].equalsIgnoreCase("y") || degrees < 0 || degrees > 360) {
+        String axis = args[0].toLowerCase(Locale.ROOT);
+        boolean upright = axis.equals("y");
+        if (!upright && !axis.equals("x") && !axis.equals("z") || degrees < 0 || degrees > 360 || !upright && degrees % 90 != 0) {
             player.sendMessage(Messages.chat("clipboard.rotate.usage"));
             return;
         }
         if (!requireSelection(player, session)) return;
         Position center = session.stance().at();
+        if (!upright) {
+            int quarters = degrees / 90 % 4, shown = degrees % 360;
+            if (quarters == 0) {
+                player.sendMessage(Messages.chat("clipboard.rotated", 0, shown));
+                return;
+            }
+            report(player, session, Main.get().getWorldEdits().tilt(session, center, session.getSelection(), axis.equals("x") ? 1 : 2, quarters),
+                    count -> player.sendMessage(Messages.chat("clipboard.tilted", count, axis, shown)));
+            return;
+        }
         int turn = degrees % 360;
         report(player, session, Main.get().getWorldEdits().rotate(session, center, session.getSelection(), turn),
                 count -> player.sendMessage(Messages.chat("clipboard.rotated", count, turn)));

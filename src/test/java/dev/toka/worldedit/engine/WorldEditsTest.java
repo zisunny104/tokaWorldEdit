@@ -326,6 +326,21 @@ class WorldEditsTest {
         assertEquals(4, world.get("1,70,0").getDamage());
         assertEquals(0, id(0,1));
     }
+    @Test void tippingOverMovesBlocksAboutTheChosenLineAndTurnsStairsUpsideDown()throws Exception{
+        BlockResolutionTest.initializeBlocks();
+        world.put("0,71,0",new BlockStone());
+        Block stairs=new BlockStairsWood();stairs.setDamage(0);world.put("0,70,0",stairs);
+        Selection selected=new Selection();selected.setFirst(at(0,70,0));selected.setSecond(at(0,71,0));
+        assertEquals(2,finish(edits.tilt(owner,at(0,70,0),selected,1,1)));
+        assertEquals(1,world.get("0,70,1").getId());
+        assertEquals(stairs.getId(),world.get("0,70,0").getId());
+        finish(engine.undo(owner,0));
+        assertEquals(1,world.get("0,71,0").getId());
+        assertEquals(2,finish(edits.tilt(owner,at(0,70,0),selected,2,2)));
+        assertEquals(1,world.get("0,69,0").getId());
+        assertEquals(5,world.get("0,70,0").getDamage()); // upside down, east turned to west
+        assertThrows(IllegalArgumentException.class,()->edits.tilt(owner,at(0,70,0),selected,3,1));
+    }
     @Test void flipMirrorsPositionsAndFacingAndCanBeUndone()throws Exception{
         BlockResolutionTest.initializeBlocks();
         Block stairs=new BlockStairsWood();stairs.setDamage(0); // faces east

@@ -49,7 +49,7 @@ class CommandRegistrationTest {
                 assertEquals(CommandParamType.STRING,args[0].type); assertEquals(CommandParamType.INT,args[1].type);
             }
             if(command.getName().equals("/rotate")) {
-                assertEquals(List.of("y"),args[0].enumData.getValues());assertEquals(CommandParamType.INT,args[1].type);
+                assertEquals(List.of("x","y","z"),args[0].enumData.getValues());assertEquals(CommandParamType.INT,args[1].type);
             }
             if(command.getName().equals("/smooth")) {
                 assertEquals(1,args.length);assertEquals(CommandParamType.INT,args[0].type);assertTrue(args[0].optional);

@@ -132,6 +132,15 @@ public final class StreamingClipboard implements AutoCloseable {
         return transform(owner,level,bounds,false,limit,(source,moves)->new Rotation(owner,level,source,moves,cx,cz,degrees,0,0,0));
     }
 
+    /** Turns the cells over about the x (axis 1) or z (axis 2) line through the given point. */
+    CompletableFuture<Integer> tilt(EditSession owner,Level level,SelectionBounds bounds,int cx,int cy,int cz,int axis,int quarters,int limit){
+        return transform(owner,level,bounds,false,limit,(source,moves)->{
+            var job=new Rotation(owner,level,source,moves,cx,cz,0,0,0,0);
+            job.tilt=axis;job.tiltQuarters=quarters;job.cy=cy;
+            return job;
+        });
+    }
+
     /** Mirrors the cells inside the box: axis 1 swaps east and west, axis 2 swaps north and south. */
     CompletableFuture<Integer> flip(EditSession owner,Level level,SelectionBounds bounds,int axis,int limit){
         return transform(owner,level,bounds,false,limit,(source,moves)->{
@@ -430,6 +439,7 @@ public final class StreamingClipboard implements AutoCloseable {
         final Map<Integer, Integer> rotatedStates = new HashMap<>();
         BlockRotation rotation;
         int mirror,mirrorSum; // mirror: 0 none, 1 across x, 2 across z
+        int tilt,tiltQuarters,cy; // tilt: 0 none, 1 about x, 2 about z
         List<PagedClipboard.Cell> page;int cursor,seen,pass;boolean eof,finishing;
         SelectionBounds affected;
         Rotation(EditSession owner,Level level,BlockBuffer source,BlockBuffer output,int cx,int cz,int degrees,int dx,int dy,int dz){
@@ -439,6 +449,12 @@ public final class StreamingClipboard implements AutoCloseable {
             air=source.paged.palette.capture(new cn.nukkit.block.BlockAir());writer=newWriter();
         }
         Vector3 rotated(int x,int y,int z){
+            if(tilt!=0){
+                long u=tilt==1?(long)y-cy:(long)x-cx,v=tilt==1?(long)z-cz:(long)y-cy;
+                for(int i=0;i<tiltQuarters;i++){long next=-v;v=u;u=next;}
+                return tilt==1?new Vector3(x,Math.toIntExact(cy+u),Math.toIntExact(cz+v))
+                        :new Vector3(Math.toIntExact(cx+u),Math.toIntExact(cy+v),z);
+            }
             if(mirror==1)return new Vector3(Math.toIntExact((long)mirrorSum-x),y,z);
             if(mirror==2)return new Vector3(x,y,Math.toIntExact((long)mirrorSum-z));
             long fromX=(long)x-cx,fromZ=(long)z-cz;
@@ -447,7 +463,7 @@ public final class StreamingClipboard implements AutoCloseable {
         }
         @Override void step(long deadline)throws Exception{
             if(!ready() || finishing)return;
-            if ((turns != 0 || mirror != 0) && rotation == null) {
+            if ((turns != 0 || mirror != 0 || tilt != 0) && rotation == null) {
                 submit(BlockRotation::load, result -> rotation = result);
                 return;
             }
@@ -489,7 +505,8 @@ public final class StreamingClipboard implements AutoCloseable {
             submit(writer::finish,store->{stores.add(store);output.paged=new PagedClipboard(store,source.paged.palette,affected,Math.multiplyExact(total,2));succeed(total*2);});
         }
         private int rotateState(int state) {
-            if (state < 0 || turns == 0 && mirror == 0) return state;
+            if (state < 0 || turns == 0 && mirror == 0 && tilt == 0) return state;
+            if (tilt != 0) return rotatedStates.computeIfAbsent(state, index -> source.paged.palette.tilt(index, rotation, tilt, tiltQuarters));
             if (mirror != 0) return rotatedStates.computeIfAbsent(state, index -> source.paged.palette.mirror(index, rotation, mirror));
             return rotatedStates.computeIfAbsent(state, index -> source.paged.palette.rotate(index, rotation, turns));
         }

@@ -149,6 +149,13 @@ public final class WorldEdits {
             return squared<=outer && (!hollow || squared>inner);
         },pattern);
     }
+    /** Turns the selected blocks over about a line through the centre point: axis 1 is x, axis 2 is z. */
+    public CompletableFuture<Integer> tilt(EditSession owner,Position center,Selection selection,int axis,int quarters){
+        var bounds=SelectionBounds.of(selection.getFirst(),selection.getSecond());
+        if(center.level!=selection.getFirst().level)throw new IllegalArgumentException(Messages.text("error.same-world"));
+        if((axis!=1 && axis!=2) || quarters<1 || quarters>3)throw new IllegalArgumentException("Rotation must be 90, 180 or 270 degrees about x or z");
+        return engine.tilt(owner,center.level,bounds,center.getFloorX(),center.getFloorY(),center.getFloorZ(),axis,quarters,limit);
+    }
     /** Mirrors the selected blocks inside the selection; {@code axis} 1 swaps east and west, 2 swaps north and south. */
     public CompletableFuture<Integer> flip(EditSession owner,Selection selection,int axis){
         var bounds=SelectionBounds.of(selection.getFirst(),selection.getSecond());

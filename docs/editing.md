@@ -55,6 +55,7 @@
 - `//flip [x|z|north|south|east|west]` 以選區自己的中線鏡射選區內的方塊，位置不變；不寫方向就依你面對的方向。有方向的方塊（樓梯、門、告示牌、軌道等）會一起鏡射，沒有對應的方塊保持原樣。
 - `//hollow [厚度] [方塊]` 把選區內縮「厚度」格的內部清成空氣（或填指定方塊），外殼保留；第一個參數若是純數字就當厚度。
 - `//overlay <方塊>` 在選區內每一直行最高的非空氣方塊上面放一層，已經頂到選區上緣的直行不放。
+- `//rotate x|z <90|180|270>` 把選區內的方塊以你所在位置的東西向（x）或南北向（z）線翻倒：x 讓上方朝南，z 讓上方朝西。原木等有軸向的方塊會跟著換軸，樓梯與活板門翻 180 度會上下顛倒；其他有方向的方塊在翻倒時**保持原樣**。
 - `//rotate` 轉動的是**選區內的方塊**（以你為中心），不是剪貼簿。有方向的方塊會一起轉；非直角時朝向取最接近的直角。
 
 ### 保留哪些內容
@@ -162,6 +163,7 @@ Centred on you; no selection needed. Circles and rings are one block thick. The 
 - `//flip [x|z|north|south|east|west]` mirrors the selected blocks across the selection's own centre line, so they stay in place; without a direction it follows the way you face. Directional blocks (stairs, doors, signs, rails and so on) are mirrored too; blocks with no mapping stay as they are.
 - `//hollow [thickness] [block]` empties the inside of the selection (or fills it with the block), keeping a shell of that thickness; a plain number as the first argument is the thickness.
 - `//overlay <block>` places a layer on top of the highest non-air block of each column in the selection; a column already reaching the top gets nothing.
+- `//rotate x|z <90|180|270>` tips the selected blocks over a line through your position running east-west (x) or north-south (z): x sends the top towards the south, z towards the west. Pillars such as logs change axis, and stairs and trapdoors turn upside down on a half turn; other directional blocks **stay as they are** when tipped.
 - `//rotate` turns **the selected blocks** around you, not the clipboard. Directional blocks turn too; off right angles, facing snaps to the nearest quarter turn.
 
 ### What is kept

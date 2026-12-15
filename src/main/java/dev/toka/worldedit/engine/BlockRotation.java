@@ -33,11 +33,15 @@ final class BlockRotation {
     /** Per block state: the data after mirroring across x (index 0) or z (index 1). */
     private final Map<Legacy, int[]> mirrored;
 
-    private BlockRotation(Map<Legacy, int[]> rotated) { this(rotated, Map.of()); }
+    /** Per block state: the data after 1, 2 and 3 quarter turns about x (indexes 0-2) or z (indexes 3-5). */
+    private final Map<Legacy, int[]> tilted;
 
-    private BlockRotation(Map<Legacy, int[]> rotated, Map<Legacy, int[]> mirrored) {
+    private BlockRotation(Map<Legacy, int[]> rotated) { this(rotated, Map.of(), Map.of()); }
+
+    private BlockRotation(Map<Legacy, int[]> rotated, Map<Legacy, int[]> mirrored, Map<Legacy, int[]> tilted) {
         this.rotated = rotated;
         this.mirrored = mirrored;
+        this.tilted = tilted;
     }
 
     static synchronized BlockRotation load() throws IOException {
@@ -88,7 +92,57 @@ final class BlockRotation {
             mirrors.put(legacy, new int[]{state.equals(across) ? legacy.damage() : metadata.getOrDefault(across, legacy.damage()),
                     state.equals(along) ? legacy.damage() : metadata.getOrDefault(along, legacy.damage())});
         });
-        return new BlockRotation(rotations, mirrors);
+        Map<Legacy, int[]> tilts = new HashMap<>();
+        states.forEach((legacy, state) -> {
+            int[] data = new int[6];
+            boolean changed = false;
+            for (int i = 0; i < data.length; i++) {
+                State next = tilt(state, i / 3 + 1, i % 3 + 1);
+                data[i] = state.equals(next) ? legacy.damage() : metadata.getOrDefault(next, legacy.damage());
+                changed |= data[i] != legacy.damage();
+            }
+            if (changed) tilts.put(legacy, data);
+        });
+        return new BlockRotation(rotations, mirrors, tilts);
+    }
+
+    /** The data after turning the block over; axis 1 turns about x, axis 2 about z, in quarter turns. */
+    int tilt(Block block, int axis, int quarters) {
+        int damage = block.getDamage();
+        if (block instanceof BlockStairs || block instanceof BlockTrapdoor) {
+            if (quarters != 2) return damage;
+            int facing = damage & 3; // E, W, S, N
+            if (axis == 1 && facing >= 2 || axis == 2 && facing < 2) facing ^= 1;
+            return (damage & ~3) | facing | ((damage & 4) ^ 4);
+        }
+        int[] choices = tilted.get(new Legacy(block.getId(), damage));
+        return choices == null ? damage : choices[(axis - 1) * 3 + quarters - 1];
+    }
+
+    /** Only what is certain: pillar direction and the up/down and facing of a half turn; the rest stays. */
+    private static State tilt(State state, int axis, int quarters) {
+        Map<String, Object> properties = new HashMap<>(state.properties());
+        state.properties().forEach((key, property) -> {
+            if (property instanceof String value) {
+                String result = value;
+                if (key.equals("pillar_axis")) {
+                    if ((quarters & 1) == 1) result = axis == 1 ? (value.equals("y") ? "z" : value.equals("z") ? "y" : value)
+                            : (value.equals("y") ? "x" : value.equals("x") ? "y" : value);
+                } else if (quarters == 2 && (key.equals("minecraft:cardinal_direction") || key.equals("minecraft:facing_direction"))) {
+                    result = mirrorSide(value, axis == 1 ? 2 : 1);
+                }
+                if (!value.equals(result)) properties.put(key, result);
+            } else if (property instanceof Integer value && quarters == 2) {
+                int result = switch (key) {
+                    case "upside_down_bit" -> value ^ 1;
+                    case "weirdo_direction" -> axis == 1 && value >= 2 && value < 4 || axis == 2 && value < 2 ? value ^ 1 : value;
+                    case "facing_direction" -> value < 2 || axis == 1 && (value == 2 || value == 3) || axis == 2 && (value == 4 || value == 5) ? value ^ 1 : value;
+                    default -> value;
+                };
+                if (value != result) properties.put(key, result);
+            }
+        });
+        return new State(state.id(), state.name(), properties);
     }
 
     /** The data of the block as seen in a mirror; axis 1 swaps east and west, axis 2 swaps north and south. */
