@@ -75,6 +75,8 @@ Nukkit 伺服器的方塊編輯插件：選取一塊範圍，然後填滿、替�
 | `//drain` | | 抽掉選區內的水，保留方塊 |
 | `//move <格數> [方向] [-a] [-s]` | | 移動選區內的方塊 |
 | `//stack <次數> [方向] [-a]` | | 重複排列選區 |
+| `//hollow [厚度] [方塊]` | | 挖空內部，保留外殼；預設清成空氣 |
+| `//overlay <方塊>` | | 在選區內每一直行最高的方塊上方鋪一層 |
 | `//cyl <方塊> <半徑>` | | 實心圓 |
 | `//hcyl <方塊> <半徑>` | | 空心圓環 |
 | `//sphere <方塊> <半徑>` | | 實心球 |
@@ -87,6 +89,8 @@ Nukkit 伺服器的方塊編輯插件：選取一塊範圍，然後填滿、替�
 | `//copy` | | 複製選區 |
 | `//paste [-a\|-s\|-as]` | | 貼上；`-a` 略過空氣，`-s` 選取貼上的範圍 |
 | `//rotate y <角度>` | | 旋轉選區內的方塊 |
+| `//flip [direction]` | | Mirror the selected blocks; defaults to the way you face |
+| `//flip [方向]` | | 鏡射選區內的方塊，預設為你面對的方向 |
 | `//undo [步數]` | | 復原 |
 | `//redo [步數]` | | 重做 |
 | `//clearclipboard` | | 清除自己的剪貼簿 |
@@ -208,6 +212,8 @@ The plugin is compiled against the Lumi API. Forks differ, so test on a copy of 
 | `//drain` | | Remove water from the selection, keeping blocks |
 | `//move <count> [direction] [-a] [-s]` | | Move the selected blocks |
 | `//stack <count> [direction] [-a]` | | Repeat the selection |
+| `//hollow [thickness] [block]` | | Empty the inside, keeping a shell; air by default |
+| `//overlay <block>` | | Put a layer on top of the highest block of each column |
 | `//cyl <block> <radius>` | | Filled circle |
 | `//hcyl <block> <radius>` | | Ring |
 | `//sphere <block> <radius>` | | Solid ball |

@@ -103,6 +103,26 @@ public final class WorldEdits {
             return new Vector3(x,y,z);
         },point->true,pattern);
     }
+    /** Clears (or fills) the inside of the selection, leaving a shell {@code thickness} blocks thick. */
+    public CompletableFuture<Integer> hollow(EditSession owner,Position first,Position second,int thickness,BlockPattern pattern){
+        if(thickness<1)throw new IllegalArgumentException(Messages.text("edit.hollow.thickness"));
+        var b=SelectionBounds.of(first,second);long t=thickness;
+        if(b.width()<=2*t || b.height()<=2*t || b.length()<=2*t)throw new IllegalArgumentException(Messages.text("edit.hollow.small"));
+        int n=thickness;
+        return set(owner,new Position(b.minX()+n,b.minY()+n,b.minZ()+n,first.level),new Position(b.maxX()-n,b.maxY()-n,b.maxZ()-n,first.level),pattern);
+    }
+    /** Puts the pattern on top of the highest block of every column of the selection, inside it. */
+    public CompletableFuture<Integer> overlay(EditSession owner,Position first,Position second,BlockPattern pattern){
+        var bounds=SelectionBounds.of(first,second);Level level=first.level;
+        count(bounds);
+        long w=bounds.width();
+        return paint(owner,level,bounds,w*bounds.length(),index->{
+            int x=Math.toIntExact(bounds.minX()+index%w),z=Math.toIntExact(bounds.minZ()+index/w);
+            int y=bounds.maxY();
+            while(y>=bounds.minY() && level.getBlock(new Vector3(x,y,z)).getId()==0)y--;
+            return new Vector3(x,y<bounds.minY()?bounds.minY()-1:y+1,z);
+        },point->point.getFloorY()>=bounds.minY() && point.getFloorY()<=bounds.maxY(),pattern);
+    }
     /** Adds water to every selected block that can hold it, or takes all water out of the selection. */
     public CompletableFuture<Integer> water(EditSession owner,Position first,Position second,boolean fill){
         var bounds=SelectionBounds.of(first,second);
@@ -128,6 +148,12 @@ public final class WorldEdits {
             long squared=dx*dx+dy*dy+dz*dz;
             return squared<=outer && (!hollow || squared>inner);
         },pattern);
+    }
+    /** Mirrors the selected blocks inside the selection; {@code axis} 1 swaps east and west, 2 swaps north and south. */
+    public CompletableFuture<Integer> flip(EditSession owner,Selection selection,int axis){
+        var bounds=SelectionBounds.of(selection.getFirst(),selection.getSecond());
+        if(axis!=1 && axis!=2)throw new IllegalArgumentException("Unknown mirror axis");
+        return engine.flip(owner,selection.getFirst().level,bounds,axis,limit);
     }
     public CompletableFuture<Integer> rotate(EditSession owner,Position center,Selection selection,int degrees){
         var bounds=SelectionBounds.of(selection.getFirst(),selection.getSecond());

@@ -16,13 +16,14 @@ import java.util.Locale;
 /** Copy, paste, rotate and history. */
 public final class ClipboardCommand extends EditCommand {
     public enum Kind {
-        COPY, PASTE, ROTATE, UNDO, REDO;
+        COPY, PASTE, ROTATE, FLIP, UNDO, REDO;
 
         CommandParameter[] parameters() {
             return switch (this) {
                 case PASTE -> new CommandParameter[]{choice("flags", true, "-a", "-s", "-as")};
                 case UNDO, REDO -> new CommandParameter[]{CommandParameter.newType("steps", true, CommandParamType.INT)};
                 case ROTATE -> new CommandParameter[]{choice("axis", false, "y"), number("degrees")};
+                case FLIP -> new CommandParameter[]{choice("direction", true, "x", "z", "north", "south", "east", "west")};
                 default -> new CommandParameter[0];
             };
         }
@@ -47,6 +48,7 @@ public final class ClipboardCommand extends EditCommand {
             case COPY -> copy(player, session);
             case PASTE -> paste(player, session, args);
             case ROTATE -> rotate(player, session, args);
+            case FLIP -> flip(player, session, args);
             case UNDO, REDO -> replay(player, session, args);
         }
     }
@@ -91,6 +93,28 @@ public final class ClipboardCommand extends EditCommand {
             selection.setSecond(new Position(target.maxX() + x, target.maxY() + y, target.maxZ() + z, here.level));
             Previews.selection(player, selection);
         });
+    }
+
+    private void flip(Player player, EditSession session, String[] args) {
+        int axis;
+        if (args.length == 0) {
+            var look = session.stance().look();
+            axis = Math.abs(look.x) > Math.abs(look.z) ? 1 : 2;
+        } else {
+            axis = switch (args[0].toLowerCase(Locale.ROOT)) {
+                case "x", "east", "west", "e", "w" -> 1;
+                case "z", "north", "south", "n", "s" -> 2;
+                default -> 0;
+            };
+        }
+        if (axis == 0) {
+            player.sendMessage(Messages.chat("clipboard.flip.usage"));
+            return;
+        }
+        if (!requireSelection(player, session)) return;
+        int shown = axis;
+        report(player, session, Main.get().getWorldEdits().flip(session, session.getSelection(), axis),
+                count -> player.sendMessage(Messages.chat("clipboard.flipped", count, Messages.text(shown == 1 ? "clipboard.flip.x" : "clipboard.flip.z"))));
     }
 
     private void rotate(Player player, EditSession session, String[] args) {

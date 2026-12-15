@@ -13,6 +13,7 @@ public final class CommandRegistry {
         commands.add(help);
         for (var action : SelectCommand.Action.values()) commands.add(new SelectCommand(action));
         for (var kind : BlockCommand.Kind.values()) commands.add(new BlockCommand(kind));
+        for (var kind : FillCommand.Kind.values()) commands.add(new FillCommand(kind));
         for (var kind : ClipboardCommand.Kind.values()) commands.add(new ClipboardCommand(kind));
         for (var kind : SelectionCommand.Kind.values()) commands.add(new SelectionCommand(kind));
         for (var mode : WorkCommand.Mode.values()) commands.add(new WorkCommand(mode));

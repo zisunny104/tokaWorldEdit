@@ -100,6 +100,15 @@ public final class PagedClipboard implements AutoCloseable {
             return capture(result);
         }
 
+        int mirror(int state, BlockRotation rotation, int axis) {
+            Block source = prototypes.get(state);
+            int damage = rotation.mirror(source, axis);
+            if (damage == source.getDamage()) return state;
+            Block result = source.clone();
+            result.setDamage(damage);
+            return capture(result);
+        }
+
         Block block(Cell cell) {
             Block result = prototype(cell).clone();
             result.setComponents(cell.x, cell.y, cell.z);

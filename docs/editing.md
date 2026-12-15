@@ -52,6 +52,9 @@
 - `//cut` 先複製到剪貼簿（取代原本的內容），再清空選區。
 - `//paste -s` 貼上後把選區設為貼上的範圍。
 - `//move` 移動後原位置變空氣；`-a` 不搬空氣，經過處的方塊保留；`-s` 讓選區跟著移動。
+- `//flip [x|z|north|south|east|west]` 以選區自己的中線鏡射選區內的方塊，位置不變；不寫方向就依你面對的方向。有方向的方塊（樓梯、門、告示牌、軌道等）會一起鏡射，沒有對應的方塊保持原樣。
+- `//hollow [厚度] [方塊]` 把選區內縮「厚度」格的內部清成空氣（或填指定方塊），外殼保留；第一個參數若是純數字就當厚度。
+- `//overlay <方塊>` 在選區內每一直行最高的非空氣方塊上面放一層，已經頂到選區上緣的直行不放。
 - `//rotate` 轉動的是**選區內的方塊**（以你為中心），不是剪貼簿。有方向的方塊會一起轉；非直角時朝向取最接近的直角。
 
 ### 保留哪些內容
@@ -156,6 +159,9 @@ Centred on you; no selection needed. Circles and rings are one block thick. The 
 - `//cut` copies to the clipboard (replacing its content), then empties the selection.
 - `//paste -s` selects the pasted area.
 - `//move` leaves air behind; `-a` does not carry air, so blocks it passes over stay; `-s` moves the selection too.
+- `//flip [x|z|north|south|east|west]` mirrors the selected blocks across the selection's own centre line, so they stay in place; without a direction it follows the way you face. Directional blocks (stairs, doors, signs, rails and so on) are mirrored too; blocks with no mapping stay as they are.
+- `//hollow [thickness] [block]` empties the inside of the selection (or fills it with the block), keeping a shell of that thickness; a plain number as the first argument is the thickness.
+- `//overlay <block>` places a layer on top of the highest non-air block of each column in the selection; a column already reaching the top gets nothing.
 - `//rotate` turns **the selected blocks** around you, not the clipboard. Directional blocks turn too; off right angles, facing snaps to the nearest quarter turn.
 
 ### What is kept

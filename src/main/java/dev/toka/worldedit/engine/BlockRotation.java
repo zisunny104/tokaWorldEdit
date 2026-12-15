@@ -30,9 +30,14 @@ final class BlockRotation {
     private record State(int id, String name, Map<String, Object> properties) {}
 
     private final Map<Legacy, int[]> rotated;
+    /** Per block state: the data after mirroring across x (index 0) or z (index 1). */
+    private final Map<Legacy, int[]> mirrored;
 
-    private BlockRotation(Map<Legacy, int[]> rotated) {
+    private BlockRotation(Map<Legacy, int[]> rotated) { this(rotated, Map.of()); }
+
+    private BlockRotation(Map<Legacy, int[]> rotated, Map<Legacy, int[]> mirrored) {
         this.rotated = rotated;
+        this.mirrored = mirrored;
     }
 
     static synchronized BlockRotation load() throws IOException {
@@ -76,7 +81,93 @@ final class BlockRotation {
             }
             rotations.put(legacy, turns);
         });
-        return new BlockRotation(rotations);
+        Map<Legacy, int[]> mirrors = new HashMap<>();
+        states.forEach((legacy, state) -> {
+            State across = mirror(state, 1), along = mirror(state, 2);
+            if (state.equals(across) && state.equals(along)) return;
+            mirrors.put(legacy, new int[]{state.equals(across) ? legacy.damage() : metadata.getOrDefault(across, legacy.damage()),
+                    state.equals(along) ? legacy.damage() : metadata.getOrDefault(along, legacy.damage())});
+        });
+        return new BlockRotation(rotations, mirrors);
+    }
+
+    /** The data of the block as seen in a mirror; axis 1 swaps east and west, axis 2 swaps north and south. */
+    int mirror(Block block, int axis) {
+        int damage = block.getDamage();
+        if (block instanceof BlockStairs || block instanceof BlockTrapdoor) {
+            int facing = damage & 3; // E, W, S, N
+            if (axis == 1 && facing < 2 || axis == 2 && facing >= 2) facing ^= 1;
+            return (damage & ~3) | facing;
+        }
+        if (block instanceof BlockDoor) {
+            if ((damage & 8) != 0) return damage ^ 1; // The hinge moves to the other side.
+            int facing = damage & 3; // E, S, W, N
+            if (axis == 1 ? (facing & 1) == 0 : (facing & 1) == 1) facing ^= 2;
+            return (damage & ~3) | facing;
+        }
+        int[] choices = mirrored.get(new Legacy(block.getId(), damage));
+        return choices == null ? damage : choices[axis - 1];
+    }
+
+    private static State mirror(State state, int axis) {
+        Map<String, Object> properties = new HashMap<>(state.properties());
+        boolean door = state.name().endsWith("_door");
+        state.properties().forEach((key, property) -> {
+            if (property instanceof Integer value) {
+                int result = switch (key) {
+                    case "direction" -> door ? (axis == 1 ? (value & 1) == 0 : (value & 1) == 1) ? value ^ 2 : value
+                            : (axis == 1 ? (value & 1) == 1 : (value & 1) == 0) ? value ^ 2 : value;
+                    case "weirdo_direction" -> axis == 1 && value < 2 || axis == 2 && value >= 2 && value < 4 ? value ^ 1 : value;
+                    case "facing_direction" -> axis == 1 && (value == 4 || value == 5) || axis == 2 && (value == 2 || value == 3) ? value ^ 1 : value;
+                    case "ground_sign_direction" -> axis == 1 ? (16 - value) & 15 : (8 - value) & 15;
+                    case "rail_direction" -> mirrorRail(value, axis);
+                    case "vine_direction_bits" -> swapBits(value, axis == 1 ? 2 : 1, axis == 1 ? 8 : 4);
+                    case "multi_face_direction_bits" -> axis == 1 ? swapBits(value, 16, 32) : swapBits(value, 4, 8);
+                    case "door_hinge_bit" -> Integer.valueOf(1).equals(state.properties().get("upper_block_bit")) ? value ^ 1 : value;
+                    default -> value;
+                };
+                if (value != result) properties.put(key, result);
+            } else if (property instanceof String value) {
+                String result = switch (key) {
+                    case "minecraft:cardinal_direction", "minecraft:facing_direction", "torch_facing_direction" -> mirrorSide(value, axis);
+                    case "lever_direction", "orientation" -> mirrorOrientation(value, axis);
+                    default -> value;
+                };
+                if (!value.equals(result)) properties.put(key, result);
+            }
+        });
+        return new State(state.id(), state.name(), properties);
+    }
+
+    private static int mirrorRail(int shape, int axis) {
+        return switch (shape) {
+            case 2 -> axis == 1 ? 3 : 2;
+            case 3 -> axis == 1 ? 2 : 3;
+            case 4 -> axis == 2 ? 5 : 4;
+            case 5 -> axis == 2 ? 4 : 5;
+            case 6 -> axis == 1 ? 7 : 9;
+            case 7 -> axis == 1 ? 6 : 8;
+            case 8 -> axis == 1 ? 9 : 7;
+            case 9 -> axis == 1 ? 8 : 6;
+            default -> shape;
+        };
+    }
+
+    private static int swapBits(int value, int first, int second) {
+        boolean a = (value & first) != 0, b = (value & second) != 0;
+        return a == b ? value : value ^ first ^ second;
+    }
+
+    private static String mirrorSide(String value, int axis) {
+        if (axis == 1) return value.equals("east") ? "west" : value.equals("west") ? "east" : value;
+        return value.equals("north") ? "south" : value.equals("south") ? "north" : value;
+    }
+
+    private static String mirrorOrientation(String value, int axis) {
+        if (value.endsWith("_east_west") || value.endsWith("_north_south")) return value; // An axis, not a side.
+        String[] parts = value.split("_");
+        for (int i = 0; i < parts.length; i++) parts[i] = mirrorSide(parts[i], axis);
+        return String.join("_", parts);
     }
 
     int damage(Block block, int turns) {

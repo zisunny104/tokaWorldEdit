@@ -132,6 +132,15 @@ public final class StreamingClipboard implements AutoCloseable {
         return transform(owner,level,bounds,false,limit,(source,moves)->new Rotation(owner,level,source,moves,cx,cz,degrees,0,0,0));
     }
 
+    /** Mirrors the cells inside the box: axis 1 swaps east and west, axis 2 swaps north and south. */
+    CompletableFuture<Integer> flip(EditSession owner,Level level,SelectionBounds bounds,int axis,int limit){
+        return transform(owner,level,bounds,false,limit,(source,moves)->{
+            var job=new Rotation(owner,level,source,moves,0,0,0,0,0,0);
+            job.mirror=axis;job.mirrorSum=axis==1?Math.addExact(bounds.minX(),bounds.maxX()):Math.addExact(bounds.minZ(),bounds.maxZ());
+            return job;
+        });
+    }
+
     /** Moves the cells by an offset; with {@code carryAir} the air among them overwrites what it lands on. */
     CompletableFuture<Integer> move(EditSession owner,Level level,SelectionBounds bounds,int dx,int dy,int dz,boolean carryAir,int limit){
         return transform(owner,level,bounds,carryAir,limit,(source,moves)->new Rotation(owner,level,source,moves,0,0,0,dx,dy,dz));
@@ -420,6 +429,7 @@ public final class StreamingClipboard implements AutoCloseable {
         final List<PagedClipboard.Cell> buffer=new ArrayList<>();
         final Map<Integer, Integer> rotatedStates = new HashMap<>();
         BlockRotation rotation;
+        int mirror,mirrorSum; // mirror: 0 none, 1 across x, 2 across z
         List<PagedClipboard.Cell> page;int cursor,seen,pass;boolean eof,finishing;
         SelectionBounds affected;
         Rotation(EditSession owner,Level level,BlockBuffer source,BlockBuffer output,int cx,int cz,int degrees,int dx,int dy,int dz){
@@ -429,13 +439,15 @@ public final class StreamingClipboard implements AutoCloseable {
             air=source.paged.palette.capture(new cn.nukkit.block.BlockAir());writer=newWriter();
         }
         Vector3 rotated(int x,int y,int z){
+            if(mirror==1)return new Vector3(Math.toIntExact((long)mirrorSum-x),y,z);
+            if(mirror==2)return new Vector3(x,y,Math.toIntExact((long)mirrorSum-z));
             long fromX=(long)x-cx,fromZ=(long)z-cz;
             return new Vector3(Math.toIntExact((long)cx+Math.round(fromX*cos-fromZ*sin)+dx),Math.addExact(y,dy),
                     Math.toIntExact((long)cz+Math.round(fromX*sin+fromZ*cos)+dz));
         }
         @Override void step(long deadline)throws Exception{
             if(!ready() || finishing)return;
-            if (turns != 0 && rotation == null) {
+            if ((turns != 0 || mirror != 0) && rotation == null) {
                 submit(BlockRotation::load, result -> rotation = result);
                 return;
             }
@@ -458,6 +470,8 @@ public final class StreamingClipboard implements AutoCloseable {
                     tag.putInt("x",target.getFloorX()).putInt("y",target.getFloorY()).putInt("z",target.getFloorZ());
                     if (turns != 0 && "Skull".equals(tag.getString("id")) && tag.contains("Rot")) {
                         tag.putByte("Rot", (tag.getByte("Rot") + turns * 4) & 15);
+                    } else if (mirror != 0 && "Skull".equals(tag.getString("id")) && tag.contains("Rot")) {
+                        tag.putByte("Rot", (mirror == 1 ? 16 - tag.getByte("Rot") : 8 - tag.getByte("Rot")) & 15);
                     }
                 }
                 affected=include(affected,target);
@@ -475,7 +489,8 @@ public final class StreamingClipboard implements AutoCloseable {
             submit(writer::finish,store->{stores.add(store);output.paged=new PagedClipboard(store,source.paged.palette,affected,Math.multiplyExact(total,2));succeed(total*2);});
         }
         private int rotateState(int state) {
-            if (state < 0 || turns == 0) return state;
+            if (state < 0 || turns == 0 && mirror == 0) return state;
+            if (mirror != 0) return rotatedStates.computeIfAbsent(state, index -> source.paged.palette.mirror(index, rotation, mirror));
             return rotatedStates.computeIfAbsent(state, index -> source.paged.palette.rotate(index, rotation, turns));
         }
         @Override void publish(){progress(finishing?"work.phase.finalize":pending!=null&&!pending.isDone()?"work.phase.io":"work.phase.plan",pass*total+seen,(long)total*2>Integer.MAX_VALUE?Integer.MAX_VALUE:total*2);}

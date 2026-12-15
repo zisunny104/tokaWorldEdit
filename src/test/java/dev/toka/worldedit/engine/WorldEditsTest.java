@@ -204,6 +204,16 @@ class WorldEditsTest {
         assertFalse(BlockMask.parse("water:0").matches(new BlockWater(5)));
         assertFalse(BlockMask.parse("water").matches(new BlockStone()));
     }
+    @Test void hollowKeepsTheShellAndOverlayCoversEachColumn()throws Exception{
+        for(int x=0;x<5;x++)for(int y=70;y<75;y++)for(int z=0;z<5;z++)world.put(x+","+y+","+z,new BlockStone());
+        assertEquals(27,finish(edits.hollow(owner,at(0,70,0),at(4,74,4),1,BlockPattern.of(new BlockAir()))));
+        assertTrue(world.get("2,72,2")==null || world.get("2,72,2").getId()==0);assertEquals(1,world.get("0,72,2").getId());assertEquals(1,world.get("2,70,2").getId());
+        assertThrows(IllegalArgumentException.class,()->edits.hollow(owner,at(0,70,0),at(1,71,1),1,BlockPattern.of(new BlockAir())));
+        world.clear();
+        world.put("0,70,0",new BlockStone());world.put("1,71,0",new BlockStone());world.put("2,73,0",new BlockStone());
+        assertEquals(2,finish(edits.overlay(owner,at(0,70,0),at(2,73,0),BlockPattern.of(new BlockDirt()))));
+        assertEquals(3,world.get("0,71,0").getId());assertEquals(3,world.get("1,72,0").getId());assertNull(world.get("2,74,0"));
+    }
     @Test void facesCoverEveryOuterCellOnce()throws Exception{
         int[][] sizes={{1,1,1},{2,5,2},{5,1,5},{5,5,5},{3,2,4},{1,4,6}};
         for(int[] size:sizes){
@@ -315,6 +325,20 @@ class WorldEditsTest {
         assertEquals(2, finish(engine.undo(owner,0)));
         assertEquals(4, world.get("1,70,0").getDamage());
         assertEquals(0, id(0,1));
+    }
+    @Test void flipMirrorsPositionsAndFacingAndCanBeUndone()throws Exception{
+        BlockResolutionTest.initializeBlocks();
+        Block stairs=new BlockStairsWood();stairs.setDamage(0); // faces east
+        world.put("0,70,0",stairs);world.put("2,70,0",new BlockDirt());world.put("1,70,0",new BlockStone());
+        Selection selected=new Selection();selected.setFirst(at(0,70,0));selected.setSecond(at(2,70,0));
+        assertEquals(3,finish(edits.flip(owner,selected,1)));
+        assertEquals(3,world.get("0,70,0").getId());assertEquals(1,world.get("1,70,0").getId());
+        assertEquals(stairs.getId(),world.get("2,70,0").getId());assertEquals(1,world.get("2,70,0").getDamage());
+        finish(engine.undo(owner,0));
+        assertEquals(stairs.getId(),world.get("0,70,0").getId());assertEquals(0,world.get("0,70,0").getDamage());
+        assertEquals(3,world.get("2,70,0").getId());
+        assertEquals(1,finish(edits.flip(owner,selected,2))>0?1:0);
+        assertEquals(0,world.get("0,70,0").getDamage()); // east stays east when mirrored north-south
     }
     @Test void boundsLimitsAndShutdownDoNotLeaveBackgroundWorldWrites()throws Exception{
         assertThrows(IllegalArgumentException.class,()->edits.set(owner,at(0,70,0),at(100,100,100),new BlockStone()));
