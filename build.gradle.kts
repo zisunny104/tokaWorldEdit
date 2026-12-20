@@ -1,7 +1,7 @@
 plugins { java }
 
 group = "dev.toka"
-version = "1.0.0-SNAPSHOT.4"
+version = "1.0.0-SNAPSHOT.5"
 
 repositories {
     mavenCentral()
@@ -42,4 +42,13 @@ tasks.test {
     val temporary = layout.buildDirectory.dir("tmp/tests").get().asFile
     systemProperty("java.io.tmpdir", temporary.absolutePath)
     doFirst { temporary.mkdirs() }
+}
+
+tasks.register<JavaExec>("benchmarkWrites") {
+    group = "verification"
+    description = "Compare block-write bookkeeping against its previous implementation"
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "dev.toka.worldedit.engine.BlockWritesBenchmark"
+    maxHeapSize = "512m"
 }

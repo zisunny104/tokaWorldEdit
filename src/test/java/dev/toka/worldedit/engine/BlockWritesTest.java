@@ -42,4 +42,49 @@ class BlockWritesTest {
         verify(level, times(1000)).setBlock(any(Vector3.class), eq(stone), eq(false), eq(false));
         verify(level, never()).requestChunk(anyInt(), anyInt(), any());
     }
+
+    @Test void alternatingChunksKeepIndependentThresholds() {
+        BlockWrites writes = new BlockWrites((l, t, b) -> { quiet++; return true; });
+        for (int i = 0; i < BlockWrites.PER_CHUNK; i++) {
+            writes.write(level, new Vector3(-1, 0, 0), stone);
+            writes.write(level, new Vector3(16, 0, 0), stone);
+        }
+        writes.write(level, new Vector3(-1, 0, 0), stone);
+        assertEquals(1, quiet);
+        verify(level, times(BlockWrites.PER_CHUNK * 2)).setBlock(any(Vector3.class), eq(stone), eq(false), eq(false));
+        when(level.getChunkPlayers(-1, 0)).thenReturn(Map.of(1, viewer));
+        writes.flush(level);
+        verify(level).requestChunk(-1, 0, viewer);
+        verify(level, never()).getChunkPlayers(1, 0);
+    }
+
+    @Test void flushRestartsThresholdEvenForTheLastChunk() {
+        when(level.getChunkPlayers(0, 0)).thenReturn(Map.of());
+        BlockWrites writes = new BlockWrites((l, t, b) -> { quiet++; return true; });
+        Vector3 target = new Vector3();
+        for (int i = 0; i < BlockWrites.PER_CHUNK + 1; i++) writes.write(level, target, stone);
+        writes.flush(level);
+        for (int i = 0; i < BlockWrites.PER_CHUNK; i++) writes.write(level, target, stone);
+        assertEquals(1, quiet);
+        verify(level, times(BlockWrites.PER_CHUNK * 2)).setBlock(any(Vector3.class), eq(stone), eq(false), eq(false));
+    }
+
+    @Test void failedQuietWriteCanBeRetriedAndOnlySuccessNeedsResend() {
+        BlockWrites writes = new BlockWrites((l, t, b) -> ++quiet > 1);
+        Vector3 target = new Vector3();
+        for (int i = 0; i < BlockWrites.PER_CHUNK + 1; i++) writes.write(level, target, stone);
+        verify(level, never()).getChunkPlayers(anyInt(), anyInt());
+        writes.write(level, target, stone);
+        when(level.getChunkPlayers(0, 0)).thenReturn(Map.of(1, viewer));
+        writes.flush(level);
+        assertEquals(2, quiet);
+        verify(level).requestChunk(0, 0, viewer);
+    }
+
+    @Test void failedQuietWritesDoNotResendChunks() {
+        BlockWrites writes = new BlockWrites((l, t, b) -> false);
+        for (int i = 0; i < BlockWrites.PER_CHUNK + 100; i++) writes.write(level, new Vector3(), stone);
+        writes.flush(level);
+        verify(level, never()).getChunkPlayers(anyInt(), anyInt());
+    }
 }

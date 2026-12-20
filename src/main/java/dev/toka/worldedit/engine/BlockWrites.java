@@ -24,7 +24,14 @@ final class BlockWrites {
     private static final Quiet CORE = discover();
 
     private final Quiet quiet;
-    private final Map<Long, Integer> counts = new HashMap<>();
+    private final Map<Long, ChunkWrites> counts = new HashMap<>();
+    private long lastChunk;
+    private ChunkWrites lastWrites;
+
+    private static final class ChunkWrites {
+        int ordinary;
+        boolean resend;
+    }
     private final Set<Long> resend = new LinkedHashSet<>();
 
     BlockWrites() { this(CORE); }
@@ -47,9 +54,24 @@ final class BlockWrites {
     }
 
     void write(Level level, Vector3 target, Block block) {
+        if (quiet == null) {
+            level.setBlock(target, block, false, false);
+            return;
+        }
         long chunk = (long) (target.getFloorX() >> 4) << 32 | (target.getFloorZ() >> 4) & 0xffffffffL;
-        if (quiet == null || counts.merge(chunk, 1, Integer::sum) <= PER_CHUNK) level.setBlock(target, block, false, false);
-        else if (quiet.set(level, target, block)) resend.add(chunk);
+        ChunkWrites writes = lastWrites;
+        if (writes == null || chunk != lastChunk) {
+            writes = counts.computeIfAbsent(chunk, ignored -> new ChunkWrites());
+            lastChunk = chunk;
+            lastWrites = writes;
+        }
+        if (writes.ordinary < PER_CHUNK) {
+            writes.ordinary++;
+            level.setBlock(target, block, false, false);
+        } else if (quiet.set(level, target, block) && !writes.resend) {
+            writes.resend = true;
+            resend.add(chunk);
+        }
     }
 
     /** Shows quietly written blocks to everyone who has those chunks. */
@@ -63,5 +85,6 @@ final class BlockWrites {
         }
         resend.clear();
         counts.clear();
+        lastWrites = null;
     }
 }
