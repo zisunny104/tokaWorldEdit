@@ -138,14 +138,19 @@ public final class WorldEdits {
         return geometry(owner,center,radius,BlockPattern.of(value),sphere,hollow);
     }
     public CompletableFuture<Integer> geometry(EditSession owner,Position center,int radius,BlockPattern pattern,boolean sphere,boolean hollow){
+        return geometry(owner,center,radius,1,pattern,sphere,hollow);
+    }
+    public CompletableFuture<Integer> geometry(EditSession owner,Position center,int radius,int height,BlockPattern pattern,boolean sphere,boolean hollow){
         if(radius<1)throw new IllegalArgumentException("Radius must be positive");
+        if(height==0 || sphere && height!=1)throw new IllegalArgumentException("Invalid shape height");
         int x=center.getFloorX(),y=center.getFloorY(),z=center.getFloorZ();
-        var bounds=new SelectionBounds(Math.subtractExact(x,radius),sphere?Math.subtractExact(y,radius):y,Math.subtractExact(z,radius),
-                Math.addExact(x,radius),sphere?Math.addExact(y,radius):y,Math.addExact(z,radius));
+        int end=sphere?y:Math.toIntExact((long)y+height-(height>0?1:-1));
+        var bounds=new SelectionBounds(Math.subtractExact(x,radius),sphere?Math.subtractExact(y,radius):Math.min(y,end),Math.subtractExact(z,radius),
+                Math.addExact(x,radius),sphere?Math.addExact(y,radius):Math.max(y,end),Math.addExact(z,radius));
         long outer=(long)radius*radius,inner=(long)(radius-1)*(radius-1);
         return paint(owner,center.level,bounds,count(bounds),index->StreamingClipboard.scanPoint(bounds,index),point->{
             long dx=(long)point.getFloorX()-x,dy=(long)point.getFloorY()-y,dz=(long)point.getFloorZ()-z;
-            long squared=dx*dx+dy*dy+dz*dz;
+            long squared=dx*dx+(sphere?dy*dy:0)+dz*dz;
             return squared<=outer && (!hollow || squared>inner);
         },pattern);
     }

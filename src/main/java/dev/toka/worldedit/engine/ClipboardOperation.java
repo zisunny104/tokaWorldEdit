@@ -63,6 +63,7 @@ public final class ClipboardOperation {
                         output.blockEntities.clear();
                         output.blockEntities.putAll(tags);
                         output.copySecondaryFrom(layers);
+                        output.setOrigin(anchor);
                         future.complete(volume);
                     }
                 } catch (RuntimeException | LinkageError e) { BlockEntities.report("Clipboard operation failed", e); future.completeExceptionally(e); }

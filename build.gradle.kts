@@ -1,7 +1,7 @@
 plugins { java }
 
 group = "dev.toka"
-version = "1.0.0-SNAPSHOT.5"
+version = "1.0.0-SNAPSHOT.6"
 
 repositories {
     mavenCentral()

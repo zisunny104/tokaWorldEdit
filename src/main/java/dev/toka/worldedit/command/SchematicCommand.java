@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** //schem save|paste|delete|info|list */
+/** Schematic files and clipboard loading. */
 public final class SchematicCommand extends EditCommand {
     private static final int PER_PAGE = 10;
     private final SchematicService schematics;
@@ -31,11 +31,11 @@ public final class SchematicCommand extends EditCommand {
     }
 
     @Override
-    public String syntax() { return "//schem save <name> [-f] | paste|info|delete <name> | list [page]"; }
+    public String syntax() { return "//schem save <name> [-f] | load|paste|info|delete <name> | rename <name> <new-name> | list [page]"; }
 
     @Override
     protected boolean queued(String[] args) {
-        return args.length > 0 && (args[0].equalsIgnoreCase("save") || args[0].equalsIgnoreCase("paste"));
+        return args.length > 0 && (args[0].equalsIgnoreCase("save") || args[0].equalsIgnoreCase("paste") || args[0].equalsIgnoreCase("load"));
     }
 
     /**
@@ -47,11 +47,16 @@ public final class SchematicCommand extends EditCommand {
         if (names.equals(suggested)) return false;
         suggested = names;
         Map<String, CommandParameter[]> overloads = new HashMap<>();
-        overloads.put("default", new CommandParameter[]{choice("action", false, "save", "paste", "delete", "list", "info"),
-                CommandParameter.newType("name", true, CommandParamType.STRING), choice("overwrite", true, "-f")});
+        overloads.put("default", new CommandParameter[]{choice("action", false, "save", "paste", "delete", "list", "info", "load", "rename"),
+                CommandParameter.newType("name", true, CommandParamType.STRING), CommandParameter.newType("option", true, CommandParamType.STRING)});
+        overloads.put("save", new CommandParameter[]{choice("save", false, "save"), text("name"), choice("overwrite", true, "-f")});
+        overloads.put("rename", new CommandParameter[]{choice("rename", false, "rename"), text("name"), text("new-name")});
+        overloads.put("list", new CommandParameter[]{choice("list", false, "list"), CommandParameter.newType("page", true, CommandParamType.INT)});
         if (!names.isEmpty()) {
-            overloads.put("saved", new CommandParameter[]{choice("action", false, "paste", "delete", "info"),
+            overloads.put("saved", new CommandParameter[]{choice("saved-action", false, "paste", "delete", "info", "load"),
                     CommandParameter.newEnum("name", new CommandEnum("tokaWeSchematics", names.toArray(String[]::new)))});
+            overloads.put("rename-saved", new CommandParameter[]{choice("rename", false, "rename"),
+                    CommandParameter.newEnum("name", new CommandEnum("tokaWeSchematics", names.toArray(String[]::new))), text("new-name")});
         }
         commandParameters = overloads;
         return true;
@@ -65,14 +70,19 @@ public final class SchematicCommand extends EditCommand {
 
     @Override
     public void run(Player player, EditSession session, String[] args) {
+        if (args.length == 0) {
+            player.sendMessage(Messages.chat("command.usage", syntax()));
+            return;
+        }
         String action = args[0].toLowerCase(Locale.ROOT);
         if (action.equals("list") && args.length <= 2) {
             list(player, args.length == 2 ? Integer.parseInt(args[1]) : 1);
             return;
         }
         boolean force = action.equals("save") && args.length == 3 && args[2].equals("-f");
-        boolean known = action.equals("save") || action.equals("paste") || action.equals("delete") || action.equals("info");
-        if (!known || args.length != (force ? 3 : 2)) {
+        boolean rename = action.equals("rename");
+        boolean known = action.equals("save") || action.equals("paste") || action.equals("delete") || action.equals("info") || action.equals("load") || rename;
+        if (!known || args.length != (force || rename ? 3 : 2)) {
             player.sendMessage(Messages.chat("command.usage", syntax()));
             return;
         }
@@ -90,12 +100,33 @@ public final class SchematicCommand extends EditCommand {
                 player.sendMessage(Messages.chat("schematic.deleted", name));
             } else if (action.equals("info")) {
                 info(player, name);
+            } else if (action.equals("load")) {
+                load(player, session, name);
+            } else if (rename) {
+                try {
+                    schematics.rename(name, args[2]);
+                    refresh();
+                    player.sendMessage(Messages.chat("schematic.renamed", name, args[2]));
+                } catch (java.nio.file.FileAlreadyExistsException e) {
+                    player.sendMessage(Messages.chat("schematic.rename-exists", args[2]));
+                }
             } else {
                 paste(player, session, name);
             }
         } catch (IOException e) {
             failed(player, name, e);
         }
+    }
+
+    private void load(Player player, EditSession session, String name) {
+        player.sendMessage(Messages.chat("schematic.loading"));
+        track(session, schematics.loadClipboard(session, name)).whenComplete((buffer, error) -> {
+            if (error != null) failed(player, name, error);
+            else {
+                ClipboardCommand.keep(session, buffer);
+                player.sendMessage(Messages.chat("schematic.loaded", name, buffer.size()));
+            }
+        });
     }
 
     private void save(Player player, EditSession session, String name) {

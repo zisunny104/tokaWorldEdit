@@ -77,8 +77,8 @@ Nukkit 伺服器的方塊編輯插件：選取一塊範圍，然後填滿、替�
 | `//stack <次數> [方向] [-a]` | | 重複排列選區 |
 | `//hollow [厚度] [方塊]` | | 挖空內部，保留外殼；預設清成空氣 |
 | `//overlay <方塊>` | | 在選區內每一直行最高的方塊上方鋪一層 |
-| `//cyl <方塊> <半徑>` | | 實心圓 |
-| `//hcyl <方塊> <半徑>` | | 空心圓環 |
+| `//cyl <方塊> <半徑> [高度]` | | 實心圓柱，預設高度一格 |
+| `//hcyl <方塊> <半徑> [高度]` | | 空心圓柱，預設高度一格 |
 | `//sphere <方塊> <半徑>` | | 實心球 |
 | `//hsphere <方塊> <半徑>` | | 空心球殼 |
 
@@ -87,7 +87,7 @@ Nukkit 伺服器的方塊編輯插件：選取一塊範圍，然後填滿、替�
 | 指令 | 別名 | 作用 |
 |---|---|---|
 | `//copy` | | 複製選區 |
-| `//paste [-a\|-s\|-as]` | | 貼上；`-a` 略過空氣，`-s` 選取貼上的範圍 |
+| `//paste [-a\|-s\|-o\|-as\|-ao\|-so\|-aso]` | | 貼上；`-a` 略過空氣，`-s` 選取貼上的範圍，`-o` 使用原位置 |
 | `//rotate <y\|x\|z> <角度>` | | 旋轉選區內的方塊；y 水平轉，x、z 翻倒（90 的倍數） |
 | `//flip [direction]` | | Mirror the selected blocks; defaults to the way you face |
 | `//flip [方向]` | | 鏡射選區內的方塊，預設為你面對的方向 |
@@ -96,7 +96,9 @@ Nukkit 伺服器的方塊編輯插件：選取一塊範圍，然後填滿、替�
 | `//clearclipboard` | | 清除自己的剪貼簿 |
 | `//clearhistory` | | 清除自己的復原紀錄 |
 | `//schem save <名稱> [-f]` | `//schematic` | 把選區存檔；`-f` 覆蓋同名檔 |
+| `//schem load <名稱>` | `//schematic` | 載入剪貼簿 |
 | `//schem paste <名稱>` | `//schematic` | 貼上檔案 |
+| `//schem rename <舊名稱> <新名稱>` | `//schematic` | 重新命名檔案，不覆蓋同名檔 |
 | `//schem list [頁碼]` | `//schematic` | 列出檔案 |
 | `//schem info <名稱>` | `//schematic` | 查看尺寸與內容量 |
 | `//schem delete <名稱>` | `//schematic` | 刪除檔案 |
@@ -214,8 +216,8 @@ The plugin is compiled against the Lumi API. Forks differ, so test on a copy of 
 | `//stack <count> [direction] [-a]` | | Repeat the selection |
 | `//hollow [thickness] [block]` | | Empty the inside, keeping a shell; air by default |
 | `//overlay <block>` | | Put a layer on top of the highest block of each column |
-| `//cyl <block> <radius>` | | Filled circle |
-| `//hcyl <block> <radius>` | | Ring |
+| `//cyl <block> <radius> [height]` | | Solid cylinder; height defaults to one block |
+| `//hcyl <block> <radius> [height]` | | Hollow cylinder; height defaults to one block |
 | `//sphere <block> <radius>` | | Solid ball |
 | `//hsphere <block> <radius>` | | Hollow shell |
 
@@ -224,14 +226,16 @@ The plugin is compiled against the Lumi API. Forks differ, so test on a copy of 
 | Command | Aliases | Effect |
 |---|---|---|
 | `//copy` | | Copy the selection |
-| `//paste [-a\|-s\|-as]` | | Paste; `-a` skips air, `-s` selects the pasted area |
+| `//paste [-a\|-s\|-o\|-as\|-ao\|-so\|-aso]` | | Paste; `-a` skips air, `-s` selects the pasted area, `-o` uses the original position |
 | `//rotate <y\|x\|z> <angle>` | | Rotate the selected blocks; y turns flat, x and z tip them over (multiples of 90) |
 | `//undo [steps]` | | Undo |
 | `//redo [steps]` | | Redo |
 | `//clearclipboard` | | Empty your clipboard |
 | `//clearhistory` | | Forget your undo history |
 | `//schem save <name> [-f]` | `//schematic` | Save the selection; `-f` overwrites |
+| `//schem load <name>` | `//schematic` | Load into the clipboard |
 | `//schem paste <name>` | `//schematic` | Paste a file |
+| `//schem rename <old-name> <new-name>` | `//schematic` | Rename a file without overwriting |
 | `//schem list [page]` | `//schematic` | List files |
 | `//schem info <name>` | `//schematic` | Size and content of a file |
 | `//schem delete <name>` | `//schematic` | Delete a file |

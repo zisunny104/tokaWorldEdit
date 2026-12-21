@@ -47,6 +47,10 @@ class CommandRegistrationTest {
             if(Set.of("/copy","/cut","/wand","/desel","/pos1","/pos2","/naturalize").contains(command.getName())) assertEquals(0,args.length);
             if(Set.of("/sphere","/hsphere","/cyl","/hcyl").contains(command.getName())) {
                 assertEquals(CommandParamType.STRING,args[0].type); assertEquals(CommandParamType.INT,args[1].type);
+                if(Set.of("/cyl","/hcyl").contains(command.getName())) {
+                    assertEquals(3,args.length);assertEquals(CommandParamType.INT,args[2].type);assertTrue(args[2].optional);
+                    assertEquals(3,command.getCommandParameters("names").length);
+                } else assertEquals(2,args.length);
             }
             if(command.getName().equals("/rotate")) {
                 assertEquals(List.of("x","y","z"),args[0].enumData.getValues());assertEquals(CommandParamType.INT,args[1].type);
@@ -67,7 +71,9 @@ class CommandRegistrationTest {
             if(command.getName().equals("/expand"))assertEquals(List.of("vert"),command.getCommandParameters("vertical")[0].enumData.getValues());
             if(command.getName().equals("/size"))assertEquals(List.of("-c"),args[0].enumData.getValues());
             if(command.getName().equals("/schem")) {
-                assertEquals(List.of("save","paste","delete","list","info"),args[0].enumData.getValues());assertEquals(3,args.length);
+                assertEquals(List.of("save","paste","delete","list","info","load","rename"),args[0].enumData.getValues());assertEquals(3,args.length);
+                assertEquals(CommandParamType.INT,command.getCommandParameters("list")[1].type);
+                assertEquals("new-name",command.getCommandParameters("rename")[2].name);
             }
             Player denied=mock(Player.class);assertFalse(command.testPermissionSilent(denied));
             Player allowed=mock(Player.class);when(allowed.hasPermission("we.command")).thenReturn(true);

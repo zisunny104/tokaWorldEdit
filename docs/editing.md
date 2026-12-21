@@ -43,7 +43,9 @@
 
 ## 形狀
 
-以你的位置為中心，不需要選區。圓與圓環是一層厚。半徑有上限，超過時會告訴你目前的範圍。
+以你的位置為中心，不需要選區。`//cyl`、`//hcyl` 的高度預設為一格；正數向上延伸，負數向下延伸，均包含所在的一層。高度不能為零或超出世界範圍。半徑有上限，超過時會告訴你目前的範圍。
+
+例如 `//cyl stone 5 3` 建立半徑 5、高度 3 的實心圓柱；`//hcyl stone 5 -3` 向下建立三層圓環。
 
 ## 剪貼簿
 
@@ -51,6 +53,7 @@
 - 複製包含空氣，可以重複貼上。複製失敗時保留原本的剪貼簿。
 - `//cut` 先複製到剪貼簿（取代原本的內容），再清空選區。
 - `//paste -s` 貼上後把選區設為貼上的範圍。
+- `//paste -o` 使用複製時的座標，在目前世界貼上。可合併為 `-ao`、`-so`、`-aso`；`-a` 略過空氣，`-s` 選取貼上的範圍。
 - `//move` 移動後原位置變空氣；`-a` 不搬空氣，經過處的方塊保留；`-s` 讓選區跟著移動。
 - `//flip [x|z|north|south|east|west]` 以選區自己的中線鏡射選區內的方塊，位置不變；不寫方向就依你面對的方向。有方向的方塊（樓梯、門、告示牌、軌道等）會一起鏡射，沒有對應的方塊保持原樣。
 - `//hollow [厚度] [方塊]` 把選區內縮「厚度」格的內部清成空氣（或填指定方塊），外殼保留；第一個參數若是純數字就當厚度。
@@ -89,10 +92,12 @@
 
 - 存在插件資料夾，副檔名 `.schem`。
 - 同名檔案要加 `-f` 才會覆蓋。`//schem list`、`info`、`delete` 用來查看與刪除；刪除後無法復原。
+- `//schem load <名稱>` 載入剪貼簿，最低角落設為貼上基準點；成功後才取代原剪貼簿，不改變世界或復原紀錄。檔案沒有原始座標，不能使用 `//paste -o`。
+- `//schem rename <舊名稱> <新名稱>` 重新命名檔案，保留內容，不覆蓋同名檔。
 - Tab 清單只列出小寫名稱，含大寫的名稱要自己輸入。
 - 單一檔案的方塊上限是 `clipboard.max-blocks`，比剪貼簿的上限小。
 - 名稱可用各國文字、數字、`_`、`-`，中間可以有點號；不能包含路徑。
-- 貼上時以你所在的方塊為最低角落，檔案中的空氣不覆蓋世界。
+- `//schem paste` 以你所在的方塊為最低角落，檔案中的空氣不覆蓋世界。載入剪貼簿後使用 `//paste` 則包含空氣，可加 `-a` 略過。
 - 這是本插件自己的格式（壓縮 NBT），**不是** Sponge 或 FAWE 的 `.schem`。
 - 方塊 ID 依核心而定，請在相容的核心上載入。
 
@@ -151,7 +156,9 @@ Resizing commands change the selection only, never the world.
 
 ## Shapes
 
-Centred on you; no selection needed. Circles and rings are one block thick. The radius is limited, and the command tells you the allowed range.
+Centred on you; no selection needed. `//cyl` and `//hcyl` default to one block of height. Positive heights extend upwards and negative heights extend downwards, including the starting layer. Zero and heights outside the world are rejected. The radius is limited, and the command tells you the allowed range.
+
+For example, `//cyl stone 5 3` creates a solid cylinder of radius 5 and height 3; `//hcyl stone 5 -3` creates three rings extending downwards.
 
 ## Clipboard
 
@@ -159,6 +166,7 @@ Centred on you; no selection needed. Circles and rings are one block thick. The 
 - Copies include air and can be pasted repeatedly. A failed copy keeps the previous clipboard.
 - `//cut` copies to the clipboard (replacing its content), then empties the selection.
 - `//paste -s` selects the pasted area.
+- `//paste -o` uses the coordinates captured when copying, in the current world. Combine flags as `-ao`, `-so` or `-aso`; `-a` skips air and `-s` selects the pasted area.
 - `//move` leaves air behind; `-a` does not carry air, so blocks it passes over stay; `-s` moves the selection too.
 - `//flip [x|z|north|south|east|west]` mirrors the selected blocks across the selection's own centre line, so they stay in place; without a direction it follows the way you face. Directional blocks (stairs, doors, signs, rails and so on) are mirrored too; blocks with no mapping stay as they are.
 - `//hollow [thickness] [block]` empties the inside of the selection (or fills it with the block), keeping a shell of that thickness; a plain number as the first argument is the thickness.
@@ -197,10 +205,12 @@ Double chests are paired again when both halves are included.
 
 - Stored in the plugin folder with the `.schem` extension.
 - Overwriting needs `-f`. `//schem list`, `info` and `delete` inspect and remove files; deleting cannot be undone.
+- `//schem load <name>` loads into the clipboard with its lowest corner at the paste anchor. It replaces the clipboard only on success, without changing the world or undo history. Files have no original coordinates and cannot use `//paste -o`.
+- `//schem rename <old-name> <new-name>` renames a file without changing its contents or overwriting another file.
 - Tab lists lower-case names only; type names with capitals yourself.
 - A file holds at most `clipboard.max-blocks`, less than the clipboard limit.
 - Names may use letters of any language, digits, `_`, `-` and inner dots. Paths are rejected.
-- Pasting puts the lowest corner at your block; air in the file leaves the world as is.
+- `//schem paste` puts the lowest corner at your block and skips air. After loading into the clipboard, `//paste` includes air; add `-a` to skip it.
 - This is the plugin's own compressed NBT format, **not** Sponge or FAWE `.schem`.
 - Block IDs depend on the core, so load files on a compatible one.
 

@@ -15,6 +15,52 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class SchematicPreparationTest {
+    @Test void loadingClipboardPreservesTagsLayersAndYieldsWithoutWorldAccess()throws Exception{
+        var repository=mock(SchematicStore.class);
+        var tag=new cn.nukkit.nbt.tag.CompoundTag().putString("id","Chest").putString("CustomName","Storage");
+        when(repository.load("test")).thenReturn(new Schematic((short)2,(short)1,(short)1,new int[]{54,1},new int[2],
+                Map.of(0,tag),new int[]{-1,8},new int[]{0,3}));
+        var player=mock(Player.class);var owner=new EditSession(player);var previous=new BlockBuffer();owner.clipboard=previous;
+        var queue=new LinkedBlockingQueue<Runnable>();
+        var service=new SchematicService(repository,100,1,queue::add);
+        try(var factory=mockStatic(Block.class)){
+            factory.when(()->Block.get(54,0)).thenAnswer(call->new BlockChest());
+            factory.when(()->Block.get(1,0)).thenAnswer(call->new BlockStone());
+            factory.when(()->Block.get(8,3)).thenAnswer(call->new BlockWater(3));
+            var future=service.loadClipboard(owner,"test");
+            Runnable first=queue.poll(5,TimeUnit.SECONDS);assertNotNull(first);first.run();assertFalse(future.isDone());
+            int guard=100;
+            while(!future.isDone()){assertTrue(guard-->0);Runnable next=queue.poll(5,TimeUnit.SECONDS);assertNotNull(next);next.run();}
+            BlockBuffer loaded=future.join();assertEquals(2,loaded.size());assertNull(loaded.origin());
+            assertEquals(1,loaded.blocks.get(1).getFloorX());assertEquals(3,loaded.secondary(1).getDamage());
+            assertEquals("Storage",loaded.blockEntities.get(0).getString("CustomName"));
+            assertSame(previous,owner.clipboard);assertTrue(owner.undoSteps.isEmpty());
+            verifyNoInteractions(player);
+        }
+    }
+    @Test void cancelledClipboardPreparationKeepsTheCurrentClipboard()throws Exception{
+        var repository=mock(SchematicStore.class);
+        when(repository.load("test")).thenReturn(new Schematic((short)2,(short)1,(short)1,new int[]{1,1},new int[2]));
+        var owner=new EditSession(mock(Player.class));owner.clipboard=new BlockBuffer();var previous=owner.clipboard;
+        var queue=new LinkedBlockingQueue<Runnable>();var service=new SchematicService(repository,100,1,queue::add);
+        var future=service.loadClipboard(owner,"test");
+        Runnable first=queue.poll(5,TimeUnit.SECONDS);assertNotNull(first);owner.getWorkProgress().requestCancellation();first.run();
+        assertTrue(future.isCompletedExceptionally());assertSame(previous,owner.clipboard);
+    }
+    @Test void unsupportedBlocksAndOversizedFilesDoNotReplaceTheClipboard()throws Exception{
+        var repository=mock(SchematicStore.class);
+        when(repository.load("test")).thenReturn(new Schematic((short)2,(short)1,(short)1,new int[]{1,1},new int[2]));
+        var owner=new EditSession(mock(Player.class));owner.clipboard=new BlockBuffer();var previous=owner.clipboard;
+        for(int limit:new int[]{1,100}){
+            var queue=new LinkedBlockingQueue<Runnable>();var service=new SchematicService(repository,limit,2,queue::add);
+            try(var factory=mockStatic(Block.class)){
+                factory.when(()->Block.get(1,0)).thenAnswer(call->new BlockAir());
+                var future=service.loadClipboard(owner,"test");
+                Runnable first=queue.poll(5,TimeUnit.SECONDS);assertNotNull(first);first.run();
+                assertTrue(future.isCompletedExceptionally());assertSame(previous,owner.clipboard);assertTrue(owner.undoSteps.isEmpty());
+            }
+        }
+    }
     @Test void nativeBlockPreparationYieldsBeforeWorldWrites()throws Exception{
         var repository=mock(SchematicStore.class);int[] ids=new int[8];Arrays.fill(ids,1);
         when(repository.load("test")).thenReturn(new Schematic((short)8,(short)1,(short)1,ids,new int[8]));

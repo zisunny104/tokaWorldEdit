@@ -400,6 +400,7 @@ public final class StreamingClipboard implements AutoCloseable {
                 submit(writer::finish, store -> {
                     stores.add(store);
                     output.paged = new PagedClipboard(store, palette, relative, total);
+                    output.setOrigin(new Vector3(ox, oy, oz));
                     succeed(total);
                 });
             }

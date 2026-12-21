@@ -72,6 +72,10 @@ public class SchematicStore {
 
     public boolean delete(String name) throws IOException { return Files.deleteIfExists(file(name).toPath()); }
 
+    public void rename(String name, String replacement) throws IOException {
+        Files.move(file(name).toPath(), file(replacement).toPath());
+    }
+
     public record Info(int width, int height, int length, long blocks, int blockEntities, long bytes, Instant saved) { }
 
     /** {@code blocks} leaves air out. */

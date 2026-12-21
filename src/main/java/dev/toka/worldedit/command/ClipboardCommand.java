@@ -20,7 +20,7 @@ public final class ClipboardCommand extends EditCommand {
 
         CommandParameter[] parameters() {
             return switch (this) {
-                case PASTE -> new CommandParameter[]{choice("flags", true, "-a", "-s", "-as")};
+                case PASTE -> new CommandParameter[]{choice("flags", true, "-a", "-s", "-as", "-o", "-ao", "-so", "-aso")};
                 case UNDO, REDO -> new CommandParameter[]{CommandParameter.newType("steps", true, CommandParamType.INT)};
                 case ROTATE -> new CommandParameter[]{choice("axis", false, "x", "y", "z"), number("degrees")};
                 case FLIP -> new CommandParameter[]{choice("direction", true, "x", "z", "north", "south", "east", "west")};
@@ -68,13 +68,14 @@ public final class ClipboardCommand extends EditCommand {
     static void keep(EditSession session, BlockBuffer copied) {
         BlockBuffer previous = session.clipboard;
         session.clipboard = copied;
-        var engine = Main.get().getStreamingClipboard();
+        Main plugin = Main.get();
+        var engine = plugin == null ? null : plugin.getStreamingClipboard();
         if (engine != null) engine.release(previous);
     }
 
     private void paste(Player player, EditSession session, String[] args) {
         String flags = args.length == 0 ? "" : args[0];
-        if (!flags.matches("|-a|-s|-as|-sa")) {
+        if (!validPasteFlags(flags)) {
             player.sendMessage(Messages.chat("command.usage", syntax()));
             return;
         }
@@ -82,7 +83,7 @@ public final class ClipboardCommand extends EditCommand {
             player.sendMessage(Messages.chat("clipboard.empty"));
             return;
         }
-        Position here = session.stance().at();
+        Position here = pastePosition(session, flags.contains("o"));
         SelectionBounds target = flags.contains("s") ? SelectionCommand.clipboard(session) : null;
         report(player, session, EditApi.paste(session, here, session.clipboard, flags.contains("a")), count -> {
             player.sendMessage(Messages.chat("clipboard.pasted", count));
@@ -93,6 +94,18 @@ public final class ClipboardCommand extends EditCommand {
             selection.setSecond(new Position(target.maxX() + x, target.maxY() + y, target.maxZ() + z, here.level));
             Previews.selection(player, selection);
         });
+    }
+
+    static boolean validPasteFlags(String flags) {
+        return flags.isEmpty() || flags.matches("-[aso]{1,3}") && flags.substring(1).chars().distinct().count() == flags.length() - 1;
+    }
+
+    static Position pastePosition(EditSession session, boolean original) {
+        Position here = session.stance().at();
+        if (!original) return here;
+        var origin = session.clipboard.origin();
+        if (origin == null) throw new IllegalArgumentException(Messages.text("clipboard.no-origin"));
+        return new Position(origin.x, origin.y, origin.z, here.level);
     }
 
     private void flip(Player player, EditSession session, String[] args) {

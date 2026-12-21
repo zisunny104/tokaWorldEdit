@@ -31,6 +31,8 @@ public final class BlockCommand extends EditCommand {
                 case CUT -> new CommandParameter[0];
                 case SET, WALLS, FACES -> new CommandParameter[]{text("block")};
                 case REPLACE -> new CommandParameter[]{text("from"), text("to")};
+                case CYL, HCYL -> new CommandParameter[]{text("block"), number("radius"),
+                        CommandParameter.newType("height", true, cn.nukkit.command.data.CommandParamType.INT)};
                 default -> new CommandParameter[]{text("block"), number("radius")};
             };
         }
@@ -52,8 +54,10 @@ public final class BlockCommand extends EditCommand {
                 commandParameters.put("from-name", new CommandParameter[]{blockName("from"), text("to")});
                 commandParameters.put("to-name", new CommandParameter[]{text("from"), blockName("to")});
             }
-            case CYL, HCYL, SPHERE, HSPHERE ->
+            case SPHERE, HSPHERE ->
                     commandParameters.put("names", new CommandParameter[]{blockName("block"), number("radius")});
+            case CYL, HCYL -> commandParameters.put("names", new CommandParameter[]{blockName("block"), number("radius"),
+                    CommandParameter.newType("height", true, cn.nukkit.command.data.CommandParamType.INT)});
             case CUT -> { }
         }
     }
@@ -120,7 +124,12 @@ public final class BlockCommand extends EditCommand {
         }
         boolean sphere = kind == Kind.SPHERE || kind == Kind.HSPHERE;
         boolean hollow = kind == Kind.HCYL || kind == Kind.HSPHERE;
-        report(player, session, Main.get().getWorldEdits().geometry(session, session.stance().at(), radius, pattern, sphere, hollow),
+        int height = args.length > 2 ? Integer.parseInt(args[2]) : 1;
+        if (height == 0) {
+            player.sendMessage(Messages.chat("command.usage", syntax()));
+            return;
+        }
+        report(player, session, Main.get().getWorldEdits().geometry(session, session.stance().at(), radius, height, pattern, sphere, hollow),
                 done(player));
     }
 

@@ -48,6 +48,17 @@ class WorldEditsTest {
     Position at(int x,int y,int z){return new Position(x,y,z,level);}
     int id(int x,int z){return world.getOrDefault(x+",70,"+z,new BlockAir()).getId();}
 
+    @Test void pagedCopyCanRestoreItsOriginalCoordinatesAndUndo()throws Exception{
+        world.put("5,70,8",new BlockStone());
+        BlockBuffer copy=new BlockBuffer();
+        assertEquals(1,finish(engine.copy(owner,at(5,70,8),at(5,70,8),new Vector3(7,71,10),copy)));
+        world.put("5,70,8",new BlockDirt());
+        var origin=copy.origin();
+        assertEquals(1,finish(engine.paste(owner,at(origin.getFloorX(),origin.getFloorY(),origin.getFloorZ()),copy,false)));
+        assertEquals(1,id(5,8));
+        assertEquals(1,finish(engine.undo(owner,0)));assertEquals(3,id(5,8));
+    }
+
     @Test void pagedCopyPasteAndUndoPreserveWaterMetadataAndClearDryDestinations() throws Exception {
         Map<String, Block> extra = new HashMap<>();
         Class<?> layerType;
@@ -82,6 +93,7 @@ class WorldEditsTest {
         extra.put("11,70,0", new BlockWater(1));
         BlockBuffer copy = new BlockBuffer();
         assertEquals(2, finish(engine.copy(owner, at(0,70,0), at(1,70,0), new Vector3(0,70,0), copy)));
+        assertEquals(70,copy.origin().getFloorY());
         assertEquals(2, finish(engine.paste(owner, at(10,70,0), copy, false)));
         assertEquals(3, extra.get("10,70,0").getDamage());
         assertEquals(0, extra.get("11,70,0").getId());
@@ -144,6 +156,27 @@ class WorldEditsTest {
         assertEquals(16,finish(engine.undo(owner,0)));
         assertEquals(6,finish(edits.walls(owner,at(0,70,0),at(0,71,2),new BlockStone())));assertEquals(6,finish(engine.undo(owner,0)));
         assertEquals(2,finish(edits.walls(owner,at(0,70,0),at(0,71,0),new BlockStone())));
+    }
+    @Test void cylinderHeightExtendsUpwardsAndUndoRestoresEveryLayer()throws Exception{
+        assertEquals(15,finish(edits.geometry(owner,at(0,70,0),1,3,BlockPattern.of(new BlockStone()),false,false)));
+        for(int y=70;y<=72;y++)assertEquals(1,world.get("0,"+y+",0").getId());
+        assertEquals(15,finish(engine.undo(owner,0)));
+        for(int y=70;y<=72;y++)assertEquals(0,world.get("0,"+y+",0").getId());
+    }
+    @Test void negativeHeightCreatesAHollowCylinderDownwards()throws Exception{
+        assertEquals(12,finish(edits.geometry(owner,at(0,70,0),1,-3,BlockPattern.of(new BlockStone()),false,true)));
+        for(int y=68;y<=70;y++){
+            assertEquals(1,world.get("1,"+y+",0").getId());
+            assertFalse(world.containsKey("0,"+y+",0"));
+        }
+        assertEquals(12,finish(engine.undo(owner,0)));
+    }
+    @Test void invalidCylinderHeightsFailBeforeWriting(){
+        for(int height:new int[]{0,Integer.MAX_VALUE,Integer.MIN_VALUE})
+            assertThrows(RuntimeException.class,()->edits.geometry(owner,at(0,70,0),1,height,BlockPattern.of(new BlockStone()),false,false));
+        assertThrows(IllegalArgumentException.class,()->edits.geometry(owner,at(0,319,0),1,2,BlockPattern.of(new BlockStone()),false,false));
+        assertThrows(IllegalArgumentException.class,()->edits.geometry(owner,at(0,-64,0),1,-2,BlockPattern.of(new BlockStone()),false,true));
+        assertEquals(0,writes);
     }
     @Test void geometryKeepsLegacyDiskAndSphereShapes()throws Exception{
         assertEquals(5,finish(edits.geometry(owner,at(0,70,0),1,new BlockStone(),false,false)));assertEquals(5,finish(engine.undo(owner,0)));

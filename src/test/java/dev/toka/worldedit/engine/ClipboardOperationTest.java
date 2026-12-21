@@ -14,12 +14,27 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class ClipboardOperationTest {
+    @Test void classicCopyCanRestoreItsOriginalCoordinatesAndUndo() {
+        world.put("5,70,8",block(1,5,70,8));
+        BlockBuffer copied=new BlockBuffer();
+        var copy=ClipboardOperation.copy(player,new Position(5,70,8,level),new Position(5,70,8,level),
+                new Vector3(7,71,10),copied,100,1,queue::add);
+        finish();assertEquals(1,copy.join());
+        world.put("5,70,8",block(3,5,70,8));
+        var origin=copied.origin();
+        var paste=ClipboardOperation.paste(player,new Position(origin.x,origin.y,origin.z,level),copied,false,100,1,queue::add);
+        finish();assertEquals(1,paste.join());assertEquals(1,world.get("5,70,8").getId());
+        var undo=ClipboardOperation.undo(player,0,1,queue::add);
+        finish();assertEquals(1,undo.join());assertEquals(3,world.get("5,70,8").getId());
+    }
     @Test void cancelledCopyKeepsThePreviousClipboardContents() {
         BlockBuffer output=new BlockBuffer();Block previous=block(1,0,0,0);output.blocks.add(previous);
+        output.setOrigin(new Vector3(10,70,20));
         var work=ClipboardOperation.copy(player,new Position(0,70,0,level),new Position(5,70,0,level),
                 new Vector3(),output,100,1,queue::add);
         queue.remove().run();player.getWorkProgress().requestCancellation();finish();
         assertTrue(work.isCompletedExceptionally());assertEquals(List.of(previous),output.blocks);
+        assertEquals(10,output.origin().getFloorX());
     }
     @Test void copyReadsEachSourceBlockOnce() {
         BlockBuffer output = new BlockBuffer();
@@ -27,6 +42,7 @@ class ClipboardOperationTest {
                 new Position(2,70,0,level), new Vector3(0,70,0), output, 100, 1, queue::add);
         finish();
         assertEquals(3, result.join());
+        assertEquals(70, output.origin().getFloorY());
         verify(level, times(3)).getBlock(any(Vector3.class));
     }
 

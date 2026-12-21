@@ -5,6 +5,12 @@ import java.util.ArrayList;
 
 public class BlockBuffer implements AutoCloseable {
 
+    private cn.nukkit.math.Vector3 origin;
+    public cn.nukkit.math.Vector3 origin() { return origin == null ? null : origin.clone(); }
+    public void setOrigin(cn.nukkit.math.Vector3 point) {
+        origin = point == null ? null : new cn.nukkit.math.Vector3(point.getFloorX(), point.getFloorY(), point.getFloorZ());
+    }
+
     public PagedClipboard paged;
     public cn.nukkit.level.Level undoLevel;
     public int applied = Integer.MAX_VALUE;

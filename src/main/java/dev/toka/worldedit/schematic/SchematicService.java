@@ -49,6 +49,8 @@ public class SchematicService {
 
     public boolean delete(String name) throws IOException { return store.delete(name); }
 
+    public void rename(String name, String replacement) throws IOException { store.rename(name, replacement); }
+
     public List<String> names() { return store.names(); }
 
     public CompletableFuture<Void> save(EditSession session, String name) {
@@ -90,31 +92,35 @@ public class SchematicService {
     /** Pastes with the lowest corner at {@code corner}; air in the file leaves the world as it is. */
     public CompletableFuture<Integer> load(EditSession session, Position corner, String name) {
         Position destination = new Position(corner.getFloorX(), corner.getFloorY(), corner.getFloorZ(), corner.level);
+        return WorldTasks.track(loadClipboard(session, name).thenCompose(buffer ->
+                ClipboardOperation.paste(session, destination, buffer, true, limit, batch, schedule)));
+    }
+
+    /** Fully prepares a detached buffer before the caller replaces the current clipboard. */
+    public CompletableFuture<BlockBuffer> loadClipboard(EditSession session, String name) {
         session.getWorkProgress().report("work.phase.file-read", 0, 0);
         return WorldTasks.track(CompletableFuture.supplyAsync(() -> {
             try { return store.load(name); }
             catch (IOException e) { throw new CompletionException(e); }
         }).thenCompose(schematic -> {
-            Preparation preparation = new Preparation(session, destination, schematic);
+            Preparation preparation = new Preparation(session, schematic);
             try { schedule.accept(preparation); }
             catch (RuntimeException e) { preparation.result.completeExceptionally(e); }
             return WorldTasks.track(preparation.result);
         }));
     }
 
-    /** Builds the blocks over several ticks, then hands them to the paste pipeline. */
+    /** Builds detached blocks and tags over several ticks without changing the world. */
     private final class Preparation implements Runnable {
-        final CompletableFuture<Integer> result = new CompletableFuture<>();
+        final CompletableFuture<BlockBuffer> result = new CompletableFuture<>();
         private final EditSession session;
-        private final Position destination;
         private final Schematic source;
         private final BlockBuffer buffer = new BlockBuffer();
         private final Iterator<Map.Entry<Integer, CompoundTag>> tags;
         private int next;
 
-        Preparation(EditSession session, Position destination, Schematic source) {
+        Preparation(EditSession session, Schematic source) {
             this.session = session;
-            this.destination = destination;
             this.source = source;
             this.tags = source.blockEntities().entrySet().iterator();
         }
@@ -140,10 +146,7 @@ public class SchematicService {
                     schedule.accept(this);
                     return;
                 }
-                ClipboardOperation.paste(session, destination, buffer, true, limit, batch, schedule).whenComplete((count, error) -> {
-                    if (error != null) result.completeExceptionally(error);
-                    else result.complete(count);
-                });
+                result.complete(buffer);
             } catch (RuntimeException | LinkageError e) {
                 result.completeExceptionally(e);
             }
