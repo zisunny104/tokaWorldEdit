@@ -14,7 +14,7 @@ import java.util.function.Consumer;
 public final class SurfaceOperation implements Runnable {
     private final EditSession player;
     private final Level level;
-    private final int minX,minY,minZ,width,length,maxY,columns,limit,batch;
+    private final int minX,minY,minZ,width,maxY,columns,limit,batch;
     private final boolean green,coarse;
     private final double radiusSquared;
     private final int centerX,centerZ;
@@ -32,7 +32,7 @@ public final class SurfaceOperation implements Runnable {
         long checks=(long)columns*((long)maxY-minY+1+(green || maxY==level.getMaxBlockY()?0:1));
         if(checks>maxChecks || minY<level.getMinBlockY() || maxY>level.getMaxBlockY())
             throw new IllegalArgumentException(Messages.text("error.surface-scan"));
-        this.player=player;this.level=level;this.minX=minX;this.minY=minY;this.minZ=minZ;this.width=width;this.length=length;this.maxY=maxY;
+        this.player=player;this.level=level;this.minX=minX;this.minY=minY;this.minZ=minZ;this.width=width;this.maxY=maxY;
         this.limit=limit;this.batch=batch;this.green=green;this.coarse=coarse;this.radiusSquared=radius*radius;
         this.centerX=centerX;this.centerZ=centerZ;this.schedule=schedule;
     }

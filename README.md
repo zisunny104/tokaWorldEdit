@@ -89,7 +89,6 @@ Nukkit 伺服器的方塊編輯插件：選取一塊範圍，然後填滿、替�
 | `//copy` | | 複製選區 |
 | `//paste [-a\|-s\|-o\|-as\|-ao\|-so\|-aso]` | | 貼上；`-a` 略過空氣，`-s` 選取貼上的範圍，`-o` 使用原位置 |
 | `//rotate <y\|x\|z> <角度>` | | 旋轉選區內的方塊；y 水平轉，x、z 翻倒（90 的倍數） |
-| `//flip [direction]` | | Mirror the selected blocks; defaults to the way you face |
 | `//flip [方向]` | | 鏡射選區內的方塊，預設為你面對的方向 |
 | `//undo [步數]` | | 復原 |
 | `//redo [步數]` | | 重做 |
@@ -228,6 +227,7 @@ The plugin is compiled against the Lumi API. Forks differ, so test on a copy of 
 | `//copy` | | Copy the selection |
 | `//paste [-a\|-s\|-o\|-as\|-ao\|-so\|-aso]` | | Paste; `-a` skips air, `-s` selects the pasted area, `-o` uses the original position |
 | `//rotate <y\|x\|z> <angle>` | | Rotate the selected blocks; y turns flat, x and z tip them over (multiples of 90) |
+| `//flip [direction]` | | Mirror the selected blocks; defaults to the way you face |
 | `//undo [steps]` | | Undo |
 | `//redo [steps]` | | Redo |
 | `//clearclipboard` | | Empty your clipboard |

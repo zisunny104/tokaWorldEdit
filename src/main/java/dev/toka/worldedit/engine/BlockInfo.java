@@ -40,9 +40,6 @@ public final class BlockInfo {
         } catch(ReflectiveOperationException | LinkageError ignored) { }
         return "data="+block.getDamage();
     }
-    public static String describe(Block block) {
-        return describe(block, block.getName());
-    }
     public static void send(cn.nukkit.Player player, Block block) {
         ClientNames.sendBlock(player, block, name -> Messages.prefixed(describe(block, name)));
     }

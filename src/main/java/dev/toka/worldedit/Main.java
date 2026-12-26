@@ -36,7 +36,6 @@ public class Main extends PluginBase {
     public StreamingClipboard getStreamingClipboard() { return streamingClipboard; }
     public WorkTracker getWorkTracker() { return workTracker; }
     public WorldTasks getWorldTasks() { return worldTasks; }
-    public UndoHistory getUndoHistory() { return undoHistory; }
     public WorldEdits getWorldEdits() { return worldEdits; }
 
     @Override
